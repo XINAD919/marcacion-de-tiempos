@@ -48,7 +48,7 @@ beforeAll(async () => {
   await insertUsuarios([
     input({ nombre: "Ana Prueba Activa", cedula: `${PREFIX}001` }),
     input({ nombre: "Beto Prueba Inactivo", cedula: `${PREFIX}002`, activo: false }),
-    input({ nombre: "Carla Prueba Con Rostro", cedula: `${PREFIX}003` }),
+    input({ nombre: "Carla Prueba Con Rostro", cedula: `${PREFIX}003`, email: "carla@correo.test" }),
     input({
       nombre: "Dora Prueba Natural",
       cedula: `${PREFIX}004`,
@@ -74,6 +74,10 @@ describe("listUsuarios", () => {
     expect(await names({ estado: "activo" })).toEqual(["Ana Prueba Activa", "Carla Prueba Con Rostro"]);
     expect(await names({ estado: "inactivo" })).toEqual(["Beto Prueba Inactivo"]);
     expect(await names({ estado: "sin-rostro" })).toEqual(["Ana Prueba Activa"]);
+  });
+
+  it("'sin correo' son activos a los que no se les puede enviar el carnet", async () => {
+    expect(await names({ estado: "sin-correo" })).toEqual(["Ana Prueba Activa"]);
   });
 
   it("filtra por tipo: natural por el usuario, el resto por su institución", async () => {

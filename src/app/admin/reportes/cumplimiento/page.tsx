@@ -59,7 +59,7 @@ export default async function CumplimientoPage({ searchParams }: PageProps<"/adm
             { key: "tipo", label: "Tipo", options: TIPO_OPCIONES },
             { key: "institucion", label: "Institución", options: catalogo.instituciones.map((item) => ({ value: String(item.id), label: etiquetaOpcion(item) })) },
             { key: "sede", label: "Sede", options: catalogo.sedes.map((item) => ({ value: String(item.id), label: etiquetaOpcion(item) })) },
-            { key: "estado", label: "Estado", options: [...ESTADO_OPCIONES] },
+            { key: "estado", label: "Estado", options: ESTADO_OPCIONES.filter((option) => option.value !== "sin-correo") },
             { key: "riesgo", label: "Riesgo", options: RIESGO_OPCIONES, offValue: RIESGO_OFF },
           ]}
           aside={<p className="text-sm whitespace-nowrap text-white/65 tabular-nums">{countFormat.format(total)} practicantes cumplen el filtro</p>}

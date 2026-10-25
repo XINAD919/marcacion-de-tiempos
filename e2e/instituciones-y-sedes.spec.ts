@@ -77,4 +77,9 @@ test("instituciones y sedes de punta a punta", async ({ page }) => {
   await fila.getByRole("link", { name: `Editar a Practicante ${SUFIJO}` }).click();
   await expect(page).toHaveURL(/\/editar$/);
   await page.goBack();
+
+  // Se creó sin correo: aparece con el filtro «Sin correo» (no le llegaría el carnet).
+  await elegir(page, page.getByRole("combobox", { name: "Estado" }), "Sin correo");
+  await expect(page.getByRole("link", { name: "Quitar filtro Estado: Sin correo" })).toBeVisible();
+  await expect(page.getByRole("row", { name: new RegExp(`Practicante ${SUFIJO}`) })).toBeVisible();
 });

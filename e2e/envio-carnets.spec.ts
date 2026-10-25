@@ -135,7 +135,13 @@ test("el envío masivo de carnets se inicia, avanza solo y termina", async ({ pa
   await page.goto("/admin/usuarios");
   await page.getByRole("button", { name: /Enviar carnets pendientes \(/ }).click();
   await expect(page.getByRole("heading", { name: "Enviar carnets pendientes" })).toBeVisible();
-  await expect(page.getByText(/Se enviarán 2 carnets, a unos 10\.?000 por hora/)).toBeVisible();
+  await expect(page.getByText("Se enviarán 2 carnets virtuales por correo.")).toBeVisible();
+  await expect(page.getByText(/Límite: 10\.?000 carnets por hora\./)).toBeVisible();
+  // El detalle de a quién le llega, con su correo.
+  const destinatarios = page.getByRole("list", { name: "Destinatarios" });
+  await expect(destinatarios.getByRole("listitem")).toHaveCount(2);
+  await expect(destinatarios).toContainText(`carnet-${SUFIJO}-1@example.com`);
+  await expect(destinatarios).toContainText(`Carnet Prueba ${SUFIJO} 2`);
   await page.getByRole("button", { name: "Empezar envío" }).click();
   await expect(page.getByText("Envío de carnets iniciado", { exact: true })).toBeVisible();
 

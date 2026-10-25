@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import type { Filters } from "@/lib/usuarios/filters";
 import type { UsuarioInput } from "@/lib/usuarios/userInput";
 import { prisma } from "./prisma";
+import { SIN_CORREO_WHERE } from "./sinCorreo";
 
 export type UsuarioFilters = Filters;
 
@@ -48,6 +49,7 @@ export function whereFor({ q, tipo, institucion, sede, estado }: UsuarioFilters)
   if (estado === "activo") and.push({ activo: true });
   if (estado === "inactivo") and.push({ activo: false });
   if (estado === "sin-rostro") and.push({ activo: true, embeddings: { none: {} } });
+  if (estado === "sin-correo") and.push(SIN_CORREO_WHERE);
 
   return { AND: and };
 }

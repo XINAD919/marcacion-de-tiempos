@@ -4,6 +4,7 @@ import { type SendCarnetResult, sendCarnet } from "./carnet";
 import { getConfig } from "./config";
 import { clasificarMailError, describeMailError, pareceErrorDeCorreo } from "./mailer";
 import { prisma } from "./prisma";
+import { SIN_CORREO_WHERE } from "./sinCorreo";
 
 /** Quién espera su carnet virtual: activo, con correo y sin carnet enviado. */
 export const PENDIENTE_WHERE: Prisma.UserWhereInput = {
@@ -27,10 +28,21 @@ export function contarPendientes(): Promise<number> {
   return prisma.user.count({ where: PENDIENTE_WHERE });
 }
 
+/** A quién le llegaría el carnet si se inicia el envío ahora (el detalle del conteo). */
+export async function listarPendientes(): Promise<{ id: string; nombre: string; cedula: string; email: string }[]> {
+  const users = await prisma.user.findMany({
+    where: PENDIENTE_WHERE,
+    select: { id: true, nombre: true, cedula: true, email: true },
+    orderBy: { nombre: "asc" },
+  });
+  // PENDIENTE_WHERE ya excluye a quien no tiene correo.
+  return users.map((user) => ({ ...user, email: user.email ?? "" }));
+}
+
 /** Activos sin correo: no entran al envío y la coordinación debe completarlos. */
 export function listarSinCorreo(): Promise<{ id: string; nombre: string; cedula: string }[]> {
   return prisma.user.findMany({
-    where: { activo: true, OR: [{ email: null }, { email: "" }] },
+    where: SIN_CORREO_WHERE,
     select: { id: true, nombre: true, cedula: true },
     orderBy: { nombre: "asc" },
   });

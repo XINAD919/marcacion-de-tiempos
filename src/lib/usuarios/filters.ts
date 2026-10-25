@@ -4,6 +4,7 @@ export const ESTADO_OPCIONES = [
   { value: "activo", label: "Activo" },
   { value: "inactivo", label: "Inactivo" },
   { value: "sin-rostro", label: "Sin rostro" },
+  { value: "sin-correo", label: "Sin correo" },
 ] as const;
 
 export type Estado = (typeof ESTADO_OPCIONES)[number]["value"];

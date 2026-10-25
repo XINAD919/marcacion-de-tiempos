@@ -9,6 +9,7 @@ import {
   PENDIENTE_WHERE,
   contarPendientes,
   envioActivo,
+  listarPendientes,
   getEnvio,
   iniciarEnvio,
   pausarEnvio,
@@ -115,6 +116,23 @@ describe("pendientes", () => {
     const sinEnviar = await crearUsuario("005");
     await prisma.carnetVirtual.create({ data: { userId: sinEnviar.id, token: `${PREFIX}t5`, enviadoEn: null } });
     expect(await contarPendientes()).toBe(antes + 2);
+  });
+
+  it("lista a quién se le enviará, con su correo y por nombre, igual que el conteo", async () => {
+    await crearUsuario("002", { activo: false });
+    await crearUsuario("003", { email: null });
+    const enviado = await crearUsuario("004");
+    await prisma.carnetVirtual.create({ data: { userId: enviado.id, token: `${PREFIX}t4`, enviadoEn: new Date() } });
+    await crearUsuario("006", { nombre: "Prueba 006 Beta" });
+    await crearUsuario("001", { nombre: "Prueba 001 Alfa" });
+
+    const lista = await listarPendientes();
+    const propios = lista.filter((u) => u.cedula.startsWith(PREFIX));
+    expect(propios).toEqual([
+      { id: ids["001"], nombre: "Prueba 001 Alfa", cedula: `${PREFIX}001`, email: `${PREFIX}001@correo.test` },
+      { id: ids["006"], nombre: "Prueba 006 Beta", cedula: `${PREFIX}006`, email: `${PREFIX}006@correo.test` },
+    ]);
+    expect(lista).toHaveLength(await contarPendientes());
   });
 });
 

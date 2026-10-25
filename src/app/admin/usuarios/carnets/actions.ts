@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { ResultadoAccion } from "@/lib/client/avisos";
 import { auth } from "@/lib/server/auth";
-import { iniciarEnvio, pausarEnvio, reanudarEnvio } from "@/lib/server/envioCarnetsService";
+import { iniciarEnvio, listarPendientes, pausarEnvio, reanudarEnvio } from "@/lib/server/envioCarnetsService";
 
 const GENERICO = "No pudimos completar la acción. Inténtalo de nuevo.";
 const SESION_TERMINADA = "Tu sesión terminó. Vuelve a iniciar sesión para continuar.";
@@ -34,6 +34,25 @@ export async function iniciarEnvioAction(): Promise<ResultadoAccion & { envioId?
   }
   revalidar();
   return { ok: false, message: "No hay carnets pendientes por enviar." };
+}
+
+export interface Destinatario {
+  id: string;
+  nombre: string;
+  email: string;
+}
+
+/** El detalle de los pendientes, al abrir el diálogo (no en cada carga del listado). */
+export async function listarPendientesAction(): Promise<{ ok: true; destinatarios: Destinatario[] } | { ok: false; message: string }> {
+  const session = await auth();
+  if (!session?.user?.id) return { ok: false, message: SESION_TERMINADA };
+  try {
+    const pendientes = await listarPendientes();
+    return { ok: true, destinatarios: pendientes.map(({ id, nombre, email }) => ({ id, nombre, email })) };
+  } catch (error) {
+    console.error("[carnets] No se pudo listar los pendientes", error);
+    return { ok: false, message: GENERICO };
+  }
 }
 
 export async function pausarEnvioAction(envioId: string): Promise<ResultadoAccion> {
