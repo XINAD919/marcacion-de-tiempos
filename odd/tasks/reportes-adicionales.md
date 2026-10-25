@@ -49,3 +49,4 @@ S5 — Sidebar: each new report gets its own item under ANÁLISIS (continuation 
 - L8 (2026-10-24, user): «AGREGUEMOSLOS» — answer to: deduce the action or add the `accion` and `registrada_en` columns.
 - L9: T7a RED 4 tests failed → GREEN 23/23 in correccionService.test.ts; migration 20261025022643_auditoria_correcciones applied with `migrate deploy`; dev DB check: 112 existing rows, all `registradaEn` NULL and `accion` NULL.
 - L10: T7b seam check: vitest 59 files / 480 tests pass; tsc clean; eslint 0 errors; build OK; e2e reportes 3/3 (writer run, no React warnings).
+- L11: independent verifier (Risk item 1): S1–S5 met, no blockers; migrate status up to date, migrate diff empty; 480 tests, tsc clean. Advisories: Consolidado → Cumplimiento link does not carry «solo activos»; legacy deduced events without fecha only under «Todo»; future fechaInicio gives an empty default period.
