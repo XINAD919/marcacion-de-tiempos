@@ -7,6 +7,7 @@ import { InstitucionCombobox } from "@/components/admin/institucion-combobox";
 import { PageHeader } from "@/components/admin/page-header";
 import { SegmentedControl } from "@/components/admin/segmented-control";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { TimePicker } from "@/components/ui/time-picker";
@@ -137,14 +138,14 @@ export function UsuarioForm({ userId, defaults, fotos, carnet, instituciones, se
     meta: sede.activa ? undefined : "inactiva",
   }));
 
-  function readPlan(form: HTMLFormElement) {
-    const data = new FormData(form);
-    return {
-      fechaInicio: String(data.get("fechaInicio") ?? ""),
-      horasRequeridas: String(data.get("horasRequeridas") ?? ""),
-      horaInicio: String(data.get("horaInicio") ?? ""),
-      horaFin: String(data.get("horaFin") ?? ""),
-    };
+  /**
+   * Solo las horas requeridas se leen del DOM: fecha y horario son controlados,
+   * y su campo oculto puede ir un render atrás (los eventos de los selectores
+   * suben hasta el onChange del formulario).
+   */
+  function leerHoras(form: HTMLFormElement) {
+    const horasRequeridas = String(new FormData(form).get("horasRequeridas") ?? "");
+    setPlan((actual) => (actual.horasRequeridas === horasRequeridas ? actual : { ...actual, horasRequeridas }));
   }
 
   /** Lo que queda en un campo tras la propuesta del catálogo, y lo recuerda. */
@@ -161,7 +162,7 @@ export function UsuarioForm({ userId, defaults, fotos, carnet, instituciones, se
     if (input instanceof HTMLInputElement) {
       input.value = propuesta("horas", input.value, institucion.horasExigidas > 0 ? String(institucion.horasExigidas) : null);
     }
-    setPlan(readPlan(formRef.current));
+    leerHoras(formRef.current);
   }
 
   function aplicarSede(sede: SedeOpcion | null) {
@@ -189,7 +190,7 @@ export function UsuarioForm({ userId, defaults, fotos, carnet, instituciones, se
       onChange={(event) => {
         const nextTipo = new FormData(event.currentTarget).get("tipo");
         if (isTipoUsuario(nextTipo)) setTipo(nextTipo);
-        setPlan(readPlan(event.currentTarget));
+        leerHoras(event.currentTarget);
       }}
       className="flex min-h-full flex-col"
     >
@@ -362,13 +363,13 @@ export function UsuarioForm({ userId, defaults, fotos, carnet, instituciones, se
                   </div>
                 </Field>
                 <Field id="fechaInicio" label="Fecha de inicio" required error={errors.fechaInicio}>
-                  <Input
+                  <DatePicker
                     id="fechaInicio"
                     name="fechaInicio"
-                    type="date"
-                    defaultValue={values.fechaInicio}
-                    className="tabular-nums"
-                    {...invalid("fechaInicio")}
+                    value={plan.fechaInicio}
+                    onValueChange={(value) => setPlan((actual) => ({ ...actual, fechaInicio: value }))}
+                    invalid={Boolean(errors.fechaInicio)}
+                    aria-describedby={errors.fechaInicio ? "fechaInicio-error" : undefined}
                   />
                 </Field>
                 <Field id="fechaFin" label="Fecha estimada de fin" hint="Días hábiles al ritmo del horario; no descuenta festivos.">
