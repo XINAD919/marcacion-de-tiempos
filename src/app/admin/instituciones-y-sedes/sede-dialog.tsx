@@ -12,6 +12,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { TimePicker } from "@/components/ui/time-picker";
 import type { SedeOpcion } from "@/lib/catalogo/sede";
 import { guardarSedeAction } from "./actions";
 import { DialogField, EstadoField, type TriggerStyle, triggerRender, useCatalogoForm } from "./catalogo-ui";
@@ -71,25 +72,23 @@ export function SedeDialog({ sede, triggerStyle }: { sede?: SedeOpcion; triggerS
             error={errors.horaApertura ?? errors.horaCierre}
           >
             <div className="flex items-center gap-2">
-              <Input
+              <TimePicker
                 id="sede-apertura"
                 name="horaApertura"
-                type="time"
                 aria-label="Hora de apertura"
                 defaultValue={sede?.horaApertura ?? ""}
-                className="tabular-nums"
-                {...invalid("horaApertura", "sede-apertura")}
+                invalid={Boolean(errors.horaApertura)}
+                aria-describedby={errors.horaApertura ? "sede-apertura-error" : undefined}
               />
               <span aria-hidden className="text-navy/60">
                 –
               </span>
-              <Input
+              <TimePicker
                 name="horaCierre"
-                type="time"
                 aria-label="Hora de cierre"
                 defaultValue={sede?.horaCierre ?? ""}
-                className="tabular-nums"
-                {...invalid("horaCierre", "sede-apertura")}
+                invalid={Boolean(errors.horaCierre)}
+                aria-describedby={errors.horaCierre ? "sede-apertura-error" : undefined}
               />
             </div>
           </DialogField>

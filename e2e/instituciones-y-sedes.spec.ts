@@ -32,7 +32,7 @@ test("instituciones y sedes de punta a punta", async ({ page }) => {
   await page.getByRole("button", { name: "+ Agregar sede" }).click();
   await page.locator("#sede-nombre").fill(SEDE);
   await page.locator("#sede-apertura").fill("07:00");
-  await page.getByLabel("Hora de cierre").fill("17:00");
+  await page.getByLabel("Hora de cierre", { exact: true }).fill("17:00");
   await page.getByRole("button", { name: "Guardar" }).click();
   await expect(page.getByRole("heading", { name: SEDE })).toBeVisible();
 
@@ -58,8 +58,9 @@ test("instituciones y sedes de punta a punta", async ({ page }) => {
   await page.getByRole("option", { name: INSTITUCION }).click();
   await expect(page.locator("#horasRequeridas")).toHaveValue("240");
   await elegir(page, page.locator("#sedeId"), SEDE);
-  await expect(page.locator("#horaInicio")).toHaveValue("07:00");
-  await expect(page.locator("#horaFin")).toHaveValue("17:00");
+  await expect(page.locator('input[name="horaInicio"]')).toHaveValue("07:00");
+  await expect(page.locator("#horaInicio")).toHaveValue("7:00 a. m.");
+  await expect(page.locator('input[name="horaFin"]')).toHaveValue("17:00");
   await page.locator("#fechaInicio").fill("2026-08-01");
   await page.getByRole("button", { name: "Guardar", exact: true }).click();
   await page.waitForURL(/\/admin\/usuarios$/);

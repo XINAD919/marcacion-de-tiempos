@@ -9,6 +9,7 @@ import { SegmentedControl } from "@/components/admin/segmented-control";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { TimePicker } from "@/components/ui/time-picker";
 import { notificar } from "@/lib/client/avisos";
 import type { InstitucionOpcion } from "@/lib/catalogo/institucion";
 import { opcionesVisibles } from "@/lib/catalogo/nombres";
@@ -146,33 +147,32 @@ export function UsuarioForm({ userId, defaults, fotos, carnet, instituciones, se
     };
   }
 
-  /** Escribe la propuesta en el campo (no controlado) y recuerda qué se propuso. */
-  function proponer(
-    name: "horasRequeridas" | "horaInicio" | "horaFin",
-    key: "horas" | "horaInicio" | "horaFin",
-    valor: string | null
-  ) {
-    const input = formRef.current?.elements.namedItem(name);
-    if (!(input instanceof HTMLInputElement)) return;
-    const next = precargar(input.value, propuesto.current[key], valor);
-    if (next !== input.value) {
-      input.value = next;
-      propuesto.current[key] = next;
-    }
+  /** Lo que queda en un campo tras la propuesta del catálogo, y lo recuerda. */
+  function propuesta(key: "horas" | "horaInicio" | "horaFin", actual: string, valor: string | null): string {
+    const next = precargar(actual, propuesto.current[key], valor);
+    if (next !== actual) propuesto.current[key] = next;
+    return next;
   }
 
   function aplicarInstitucion(institucion: InstitucionOpcion | null) {
     if (!institucion || !formRef.current) return;
-    proponer("horasRequeridas", "horas", institucion.horasExigidas > 0 ? String(institucion.horasExigidas) : null);
+    // Horas requeridas sigue siendo un campo no controlado: se escribe en el DOM.
+    const input = formRef.current.elements.namedItem("horasRequeridas");
+    if (input instanceof HTMLInputElement) {
+      input.value = propuesta("horas", input.value, institucion.horasExigidas > 0 ? String(institucion.horasExigidas) : null);
+    }
     setPlan(readPlan(formRef.current));
   }
 
   function aplicarSede(sede: SedeOpcion | null) {
-    if (!sede || !formRef.current) return;
-    proponer("horaInicio", "horaInicio", sede.horaApertura);
-    proponer("horaFin", "horaFin", sede.horaCierre);
-    setPlan(readPlan(formRef.current));
+    if (!sede) return;
+    const horaInicio = propuesta("horaInicio", plan.horaInicio, sede.horaApertura);
+    const horaFin = propuesta("horaFin", plan.horaFin, sede.horaCierre);
+    setPlan((actual) => ({ ...actual, horaInicio, horaFin }));
   }
+
+  const setHora = (campo: "horaInicio" | "horaFin") => (value: string) => setPlan((actual) => ({ ...actual, [campo]: value }));
+
   const fecha = parseIsoDate(plan.fechaInicio);
   const estimate = fecha
     ? estimateEndDate(fecha, Number(plan.horasRequeridas), plan.horaInicio || null, plan.horaFin || null)
@@ -338,26 +338,26 @@ export function UsuarioForm({ userId, defaults, fotos, carnet, instituciones, se
                   error={errors.horaInicio ?? errors.horaFin}
                 >
                   <div className="flex items-center gap-2">
-                    <Input
+                    <TimePicker
                       id="horaInicio"
                       name="horaInicio"
-                      type="time"
                       aria-label="Hora de inicio"
-                      defaultValue={plan.horaInicio}
-                      className="tabular-nums"
-                      {...invalid("horaInicio")}
+                      value={plan.horaInicio}
+                      onValueChange={setHora("horaInicio")}
+                      invalid={Boolean(errors.horaInicio)}
+                      aria-describedby={errors.horaInicio ? "horaInicio-error" : undefined}
                     />
                     <span aria-hidden className="text-navy/60">
                       –
                     </span>
-                    <Input
+                    <TimePicker
                       id="horaFin"
                       name="horaFin"
-                      type="time"
                       aria-label="Hora de fin"
-                      defaultValue={plan.horaFin}
-                      className="tabular-nums"
-                      {...(errors.horaFin ? { "aria-invalid": true, "aria-describedby": "horaInicio-error" } : {})}
+                      value={plan.horaFin}
+                      onValueChange={setHora("horaFin")}
+                      invalid={Boolean(errors.horaFin)}
+                      aria-describedby={errors.horaFin ? "horaInicio-error" : undefined}
                     />
                   </div>
                 </Field>
@@ -388,13 +388,14 @@ export function UsuarioForm({ userId, defaults, fotos, carnet, instituciones, se
             <Card title="Horario">
               <div className="grid grid-cols-2 gap-x-5 gap-y-4.5">
                 <Field id="horaInicio" label="Hora de llegada" required error={errors.horaInicio}>
-                  <Input
+                  <TimePicker
                     id="horaInicio"
                     name="horaInicio"
-                    type="time"
-                    defaultValue={plan.horaInicio}
-                    className="tabular-nums"
-                    {...invalid("horaInicio")}
+                    aria-label="Hora de llegada"
+                    value={plan.horaInicio}
+                    onValueChange={setHora("horaInicio")}
+                    invalid={Boolean(errors.horaInicio)}
+                    aria-describedby={errors.horaInicio ? "horaInicio-error" : undefined}
                   />
                 </Field>
                 <Field
@@ -404,13 +405,14 @@ export function UsuarioForm({ userId, defaults, fotos, carnet, instituciones, se
                   hint="Sirve para marcar llegadas tarde con la tolerancia de voluntarios."
                   error={errors.horaFin}
                 >
-                  <Input
+                  <TimePicker
                     id="horaFin"
                     name="horaFin"
-                    type="time"
-                    defaultValue={plan.horaFin}
-                    className="tabular-nums"
-                    {...invalid("horaFin")}
+                    aria-label="Hora de salida"
+                    value={plan.horaFin}
+                    onValueChange={setHora("horaFin")}
+                    invalid={Boolean(errors.horaFin)}
+                    aria-describedby={errors.horaFin ? "horaFin-error" : undefined}
                   />
                 </Field>
               </div>

@@ -59,14 +59,14 @@ test("los avisos confirman el éxito y señalan los campos con error", async ({ 
   await page.getByRole("button", { name: "+ Agregar sede" }).click();
   await page.locator("#sede-nombre").fill(SEDE);
   await page.locator("#sede-apertura").fill("07:00");
-  await page.getByLabel("Hora de cierre").fill("17:00");
+  await page.getByLabel("Hora de cierre", { exact: true }).fill("17:00");
   await page.getByRole("button", { name: "Guardar" }).click();
   await expect(page.getByText("Sede guardada", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "+ Agregar sede" }).click();
   await page.locator("#sede-nombre").fill(SEDE.toLowerCase());
   await page.locator("#sede-apertura").fill("07:00");
-  await page.getByLabel("Hora de cierre").fill("17:00");
+  await page.getByLabel("Hora de cierre", { exact: true }).fill("17:00");
   await page.getByRole("button", { name: "Guardar" }).click();
   await expect(page.getByText("Revisa los campos marcados", { exact: true })).toBeVisible();
 
