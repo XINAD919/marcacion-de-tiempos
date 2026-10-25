@@ -2,6 +2,7 @@ import {
   type AsistenciaRow, buildAsistenciaRow, incluirEnAsistencia, matchesEstadoAsistencia, summarizeAsistencia,
 } from "@/lib/reportes/attendance";
 import { type AsistenciaFilters, resolveDay } from "@/lib/reportes/asistenciaFilters";
+import { type ConsolidadoFilters, type ConsolidadoMember, type ConsolidadoResult, buildConsolidado } from "@/lib/reportes/consolidado";
 import { riesgoUmbral, splitCumplimiento } from "@/lib/reportes/cumplimiento";
 import { dateOnlyToLocal } from "@/lib/reportes/dates";
 import type { CumplimientoFilters } from "@/lib/reportes/filters";
@@ -16,13 +17,21 @@ type Scope = Pick<UsuarioFilters, "q" | "tipo" | "institucion" | "sede">;
 
 interface Loaded {
   users: ReporteUser[];
+  /** Ids del catálogo por persona; aparte para no añadir campos a las filas de los demás reportes. */
+  catalogIds: Map<string, { institucionId: number | null; sedeId: number | null }>;
   marksByUser: Map<string, AttendanceMark[]>;
   worked: WorkedTimeOptions;
   toleranciaMin: number;
 }
 
-async function load(scope: Scope): Promise<Loaded> {
-  const where = whereFor({ q: scope.q, tipo: scope.tipo, institucion: scope.institucion, sede: scope.sede });
+function omitCatalogIds<T extends { institucionId: unknown; sedeId: unknown }>(user: T): Omit<T, "institucionId" | "sedeId"> {
+  const { institucionId, sedeId, ...rest } = user;
+  void institucionId; void sedeId;
+  return rest;
+}
+
+async function load(scope: Scope, soloActivos = false): Promise<Loaded> {
+  const where = whereFor({ q: scope.q, tipo: scope.tipo, institucion: scope.institucion, sede: scope.sede, estado: soloActivos ? "activo" : undefined });
 
   const [config, users, logs] = await Promise.all([
     getConfig(),
@@ -31,6 +40,7 @@ async function load(scope: Scope): Promise<Loaded> {
       select: {
         id: true, nombre: true, cedula: true,
         institucion: { select: { nombre: true } }, sede: { select: { nombre: true } },
+        institucionId: true, sedeId: true,
         activo: true, horasRequeridas: true, horaInicio: true, fechaInicio: true,
         _count: { select: { embeddings: true } },
       },
@@ -48,9 +58,12 @@ async function load(scope: Scope): Promise<Loaded> {
     else marksByUser.set(userId, [{ tipo, marcadoEn }]);
   }
 
+  const catalogIds = new Map(users.map((u) => [u.id, { institucionId: u.institucionId, sedeId: u.sedeId }]));
+
   return {
+    catalogIds,
     users: users.map(({ _count, fechaInicio, institucion, sede, ...user }) => ({
-      ...user,
+      ...omitCatalogIds(user),
       institucion: institucion?.nombre ?? null,
       sede: sede?.nombre ?? null,
       fechaInicio: fechaInicio ? dateOnlyToLocal(fechaInicio) : null,
@@ -100,4 +113,26 @@ export async function getAsistencia(filters: AsistenciaFilters, now: Date = new 
 export async function listAsistenciaForExport(filters: AsistenciaFilters, now: Date = new Date()): Promise<AsistenciaRow[]> {
   const all = await asistenciaRows(filters, now);
   return sortByNombre(all.filter((row) => matchesEstadoAsistencia(row, filters.estado)));
+}
+
+async function consolidadoMembers(filters: ConsolidadoFilters): Promise<ConsolidadoMember[]> {
+  const { users, catalogIds, marksByUser, worked } = await load(
+    { tipo: filters.tipoInstitucion, institucion: filters.institucion, sede: filters.sede },
+    filters.estado === "activos"
+  );
+  return users.map((user) => {
+    const row = buildReporteRow(user, marksByUser.get(user.id) ?? [], worked);
+    const ids = catalogIds.get(user.id);
+    return {
+      id: row.id, activo: row.activo,
+      institucionId: ids?.institucionId ?? null, institucion: row.institucion,
+      sedeId: ids?.sedeId ?? null, sede: row.sede,
+      workedMs: row.workedMs, percent: row.percent, estado: row.estado,
+    };
+  });
+}
+
+/** Consolidado por institución o sede; las horas salen del mismo camino que Cumplimiento. */
+export async function getConsolidado(filters: ConsolidadoFilters): Promise<ConsolidadoResult> {
+  return buildConsolidado(await consolidadoMembers(filters), filters.agrupar);
 }
