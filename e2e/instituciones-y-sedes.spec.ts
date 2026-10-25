@@ -72,4 +72,9 @@ test("instituciones y sedes de punta a punta", async ({ page }) => {
   await expect(fila).toContainText(INSTITUCION);
   await expect(fila).toContainText(SEDE);
   await expect(fila).toContainText("Universidad");
+  // Sin rostro se puede enrolar, pero también editar (y enviarle el carnet) sin enrolarlo.
+  await expect(fila.getByRole("link", { name: `Enrolar a Practicante ${SUFIJO}` })).toBeVisible();
+  await fila.getByRole("link", { name: `Editar a Practicante ${SUFIJO}` }).click();
+  await expect(page).toHaveURL(/\/editar$/);
+  await page.goBack();
 });

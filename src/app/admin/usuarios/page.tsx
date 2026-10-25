@@ -161,14 +161,17 @@ export default async function UsuariosPage({ searchParams }: PageProps<"/admin/u
                       <EstadoPill user={user} />
                     </TableCell>
                     <TableCell className="text-right">
-                      {/* Una sola acción por fila; cambia según el estado (maqueta 2a). */}
-                      <Link
-                        href={needsFace ? `/admin/enrolar/${user.id}` : `/admin/usuarios/${user.id}/editar`}
-                        className="font-semibold text-brand-red-ink hover:underline"
-                      >
-                        {needsFace ? "Enrolar" : "Editar"}
-                        <span className="sr-only"> a {user.nombre}</span>
-                      </Link>
+                      {/* Editar siempre; quien no tiene rostro suma «Enrolar»: se puede marcar solo con el carnet. */}
+                      <div className="flex items-center justify-end gap-4">
+                        {needsFace && (
+                          <Link href={`/admin/enrolar/${user.id}`} className="font-semibold text-brand-red-ink hover:underline">
+                            Enrolar<span className="sr-only"> a {user.nombre}</span>
+                          </Link>
+                        )}
+                        <Link href={`/admin/usuarios/${user.id}/editar`} className="font-semibold text-brand-red-ink hover:underline">
+                          Editar<span className="sr-only"> a {user.nombre}</span>
+                        </Link>
+                      </div>
                     </TableCell>
                   </TableRow>
                 );

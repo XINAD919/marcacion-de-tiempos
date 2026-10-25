@@ -322,8 +322,9 @@ Escala por contexto:
 - **Progreso de horas:** barra de `8 px` (`radius 4px`, pista `#eceae4`) dentro de tablas; anillo
   con `conic-gradient` para tarjetas destacadas. Color por tramo: `green` ≥50 %, `amber` 25–49 %,
   `red` <25 %. Siempre acompañado del número (`126 / 240`), nunca solo la barra.
-- **Acciones de tabla:** una sola acción textual en rojo por fila, alineada a la derecha; cambia
-  según el estado (`Editar` / `Enrolar`).
+- **Acciones de tabla:** acciones textuales en rojo, alineadas a la derecha. En Usuarios, `Editar`
+  va siempre (última, en la misma columna) y quien no tiene rostro suma `Enrolar` antes: el
+  enrolamiento facial es opcional, hay quien marca solo con el QR del carnet.
 - **Errores de importación:** resumen en tres cifras (insertados / duplicados / con error) y luego
   tabla de detalle con **fila, dato y motivo en español llano** ("La cédula tiene letras"), más
   descarga de las filas fallidas. Nunca códigos de error ni mensajes de excepción crudos.
