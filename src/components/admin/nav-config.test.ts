@@ -35,3 +35,24 @@ describe("Marcaciones de hoy", () => {
     expect(item && isNavItemActive(item, "/admin/marcaciones")).toBe(true);
   });
 });
+
+describe("Reportes en el menú", () => {
+  const items = NAV_SECTIONS.flatMap((s) => s.items);
+  const asistencia = items.find((i) => i.id === "reportes-asistencia");
+  const cumplimiento = items.find((i) => i.id === "reportes-cumplimiento");
+
+  it("cada reporte tiene su propio ítem", () => {
+    expect(asistencia?.href).toBe("/admin/reportes");
+    expect(cumplimiento?.href).toBe("/admin/reportes/cumplimiento");
+  });
+
+  it("Asistencia solo está activo en su ruta, no en la de Cumplimiento", () => {
+    expect(asistencia && isNavItemActive(asistencia, "/admin/reportes")).toBe(true);
+    expect(asistencia && isNavItemActive(asistencia, "/admin/reportes/cumplimiento")).toBe(false);
+  });
+
+  it("Cumplimiento está activo en su ruta y no en Asistencia", () => {
+    expect(cumplimiento && isNavItemActive(cumplimiento, "/admin/reportes/cumplimiento")).toBe(true);
+    expect(cumplimiento && isNavItemActive(cumplimiento, "/admin/reportes")).toBe(false);
+  });
+});

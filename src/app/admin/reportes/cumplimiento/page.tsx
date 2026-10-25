@@ -11,7 +11,6 @@ import {
   CUMPLIMIENTO_DEFAULTS, CUMPLIMIENTO_ORDER, CUMPLIMIENTO_PATH,
   cumplimientoExportHref, cumplimientoHref, parseCumplimientoFilters,
 } from "@/lib/reportes/filters";
-import { ASISTENCIA_PATH } from "@/lib/reportes/asistenciaFilters";
 import { msToHours } from "@/lib/reportes/progress";
 import type { ReporteRow } from "@/lib/reportes/rows";
 import { getCumplimiento } from "@/lib/server/reporteService";
@@ -51,7 +50,6 @@ export default async function CumplimientoPage({ searchParams }: PageProps<"/adm
             <p className="mt-1.5 text-sm text-white/65 tabular-nums">Semestre {semester(now)} · corte al {formatDayLong(now)}</p>
           </div>
           <div className="flex flex-none gap-2.5">
-            <Link href={ASISTENCIA_PATH} className={buttonVariants({ variant: "outline" })}>Asistencia de hoy</Link>
             {total > 0 && <a href={cumplimientoExportHref(filters)} className={buttonVariants({ variant: "success" })}>Exportar a Excel</a>}
           </div>
         </div>

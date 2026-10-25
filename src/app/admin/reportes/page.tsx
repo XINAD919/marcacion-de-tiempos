@@ -10,7 +10,6 @@ import {
   estadoAsistenciaOpciones, fechaOpciones, parseAsistenciaFilters, resolveDay,
 } from "@/lib/reportes/asistenciaFilters";
 import { formatDayLong, formatTime, isSameDay } from "@/lib/reportes/dates";
-import { CUMPLIMIENTO_PATH } from "@/lib/reportes/filters";
 import { msToHours } from "@/lib/reportes/progress";
 import { getAsistencia } from "@/lib/server/reporteService";
 import { etiquetaOpcion } from "@/lib/catalogo/nombres";
@@ -61,12 +60,9 @@ export default async function AsistenciaPage({ searchParams }: PageProps<"/admin
         title={esHoy ? "Asistencia de hoy" : "Asistencia del día"}
         description={`${formatDayLong(day)}${esHoy ? ` · actualizado ${formatTime(now)}` : ""}`}
         actions={
-          <>
-            <Link href={CUMPLIMIENTO_PATH} className={buttonVariants({ variant: "outline" })}>Cumplimiento de horas</Link>
-            {total > 0 && (
-              <a href={asistenciaExportHref(filters)} className={buttonVariants({ variant: "success" })}>Exportar a Excel</a>
-            )}
-          </>
+          total > 0 && (
+            <a href={asistenciaExportHref(filters)} className={buttonVariants({ variant: "success" })}>Exportar a Excel</a>
+          )
         }
       >
         <FiltersBar

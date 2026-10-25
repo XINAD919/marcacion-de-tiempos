@@ -5,6 +5,8 @@ export interface NavItem {
   href: string | null;
   /** Prefijos de ruta que marcan el ítem como activo (por defecto, `href`). */
   match?: string[];
+  /** Solo activo en la ruta exacta, no en sus subrutas (p. ej. un reporte cuya ruta contiene a otro). */
+  exact?: boolean;
   /** Se abre en otra pestaña (p. ej. el kiosko, que no tiene controles de admin para volver). */
   newTab?: boolean;
 }
@@ -39,7 +41,8 @@ export const NAV_SECTIONS: NavSection[] = [
     id: "analisis",
     label: "ANÁLISIS",
     items: [
-      { id: "reportes", label: "Reportes", href: "/admin/reportes", match: ["/admin/reportes"] },
+      { id: "reportes-asistencia", label: "Asistencia del día", href: "/admin/reportes", exact: true },
+      { id: "reportes-cumplimiento", label: "Cumplimiento de horas", href: "/admin/reportes/cumplimiento" },
     ],
   },
   {
@@ -59,5 +62,5 @@ export const NAV_SECTIONS: NavSection[] = [
 
 export function isNavItemActive(item: NavItem, pathname: string): boolean {
   const prefixes = item.match ?? (item.href ? [item.href] : []);
-  return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  return prefixes.some((prefix) => pathname === prefix || (!item.exact && pathname.startsWith(`${prefix}/`)));
 }
