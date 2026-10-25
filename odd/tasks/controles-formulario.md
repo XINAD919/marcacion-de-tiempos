@@ -20,14 +20,21 @@ Anti-goals: no change to server actions, query params or stored formats; kiosk u
 
 | ID | Specs | Route | Status | Commit |
 |---|---|---|---|---|
-| T1 | S1 Select + combobox restyle + usuario form Sede | inline (no writer reason) | pending | |
-| T2 | S2 + S1 shared filter bar (FilterSelect + FilterChips) on all filter bars | inline | pending | |
-| T3 | S4 TimePicker + pure time helpers (unit-tested) + all time fields | inline | pending | |
-| T4 | S3 DatePicker / DateRangePicker + presets helpers + dependency | inline, own commit (Risk item 5) | pending | |
-| T5 | AGENTS.md patterns + e2e smoke | inline | pending | |
+| T1 | S1 Select + combobox restyle + usuario form Sede | inline (no writer reason) | done (e2e instituciones/avisos green) | 96cac57 |
+| T2 | S2 + S1 shared filter bar (FilterSelect + FilterChips) on all filter bars | inline | done | 3ad2a2d |
+| T3 | S4 TimePicker + pure time helpers (unit-tested) + all time fields | inline | done (RED: module missing → GREEN 11/11; e2e 4/4) | 74e7617 |
+| T4 | S3 DatePicker / DateRangePicker + presets helpers + dependency + usuario form fechaInicio | inline, own commit (Risk item 5) | done (RED: module missing → GREEN 9/9) | see T4 commit |
+| T5 | AGENTS.md patterns + e2e `controles.spec.ts` (no data writes) | inline | done | see T5 commit |
+| T6 | S3 DateRangePicker on the constancia period (`desde`/`hasta`, `submitOnApply`, `inicio`) | inline | pending: waits for the other session's constancias-en-lote commit (same page) | |
 
 ## Log
 
 L1 (2026-10-24, user, verbatim): «mejoremos los estilos de los desplegables y creemos otro componente para fechas y rangos de fechas ya que lo usamos mucho en los filtros y formularios, tambien un componente de tips para visualizar de manera mas facil los filtros aplicados, tambien otro para el selector de horas, para que sea mas user friendly»
 L2 (2026-10-24, user): «no usemos speckit, no recuerdas que estamos usando gentle-ai?» → no superpowers spec/plan docs; ODD feature document only.
 L3 Baseline before changes: `tsc` clean, `pnpm test` 59 files / 488 tests passing.
+L4 T2 decisions: a filter at its default value with no offValue (Auditoría «Período») is not shown as a chip (it could not be removed); «Quitar todos» sets every filter to its offValue and clears q. Empty-state «Quitar filtros» buttons stay.
+L5 T3: usuario form horaInicio/horaFin became controlled by `plan` state (proponer used to write the DOM input); `precargar` invariant kept via `propuesta()`.
+L6 Blocker found during T4: another session works uncommitted in this same tree (constancias en lote: constancias/[userId]/page.tsx, constancia.ts, e2e/reportes.spec.ts…) and HEAD is now this branch. Constancia range picker waits; asked the user how to separate the trees.
+L7 (2026-10-24, user chose «Worktree para mí»): main tree went back to `feature/reportes-adicionales` with the other session's uncommitted work intact; this feature continues in `../medicion-tiempos-worktrees/controles-formulario` (own node_modules: tfjs-node and canvas needed `pnpm rebuild`; e2e on port 3100 via a temporary config, never the other session's dev server on 3000).
+L8 Bug caught by the new e2e (T4): typing the minute did nothing because React events from the picker's portal bubble to the user form's `onChange`, which re-read the controlled hidden inputs from the DOM one render late and overwrote the new value. Fix: the form only re-reads `horasRequeridas` (the one uncontrolled field). Introduced in T3 (74e7617), fixed in the T4 commit.
+L9 Closing checks (worktree): `pnpm test` 61 files / 508 tests (488 baseline + 20 new); `tsc` clean; `pnpm lint` 0 errors (1 pre-existing warning in cumplimiento/page.tsx from 6884f89); `pnpm build` OK; Playwright 13/13. Screenshots checked at 1366×768: filters + chips (light and dark), Select, TimePicker, DatePicker.

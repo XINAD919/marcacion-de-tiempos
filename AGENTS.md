@@ -70,6 +70,7 @@ reconocimiento facial falla.
   `src/instrumentation.ts` (un bucle por proceso, un paso cada 5 s; ver
   `src/lib/server/envioCarnetsWorker.ts`). Variable `MAIL_TRANSPORT=json`: solo fuera de
   producción, arma el correo sin enviarlo a ningún SMTP; la usan los e2e (`playwright.config.ts`).
+- **Fechas en la interfaz:** `react-day-picker` (calendario de `DatePicker` / `DateRangePicker`).
 - **Carnet virtual:** QR generado con `qrcode` en el servidor y leído en el kiosko con `jsqr`
   sobre los cuadros de la misma webcam (sin lector USB).
 - **Despliegue:** reverse proxy con HTTPS interno (certificado propio vía CA local, ej. `mkcert`)
@@ -305,8 +306,19 @@ Escala por contexto:
   `rgba(19,30,61,.15)`, texto `rgba(19,30,61,.45)`.
 - **Píldoras de estado:** Activo = `#e3f1e9` / `#14603a` · Inactivo = `#f0ece5` /
   `rgba(19,30,61,.6)` · Sin rostro = `#fbeedd` / `#8a5510`.
-- **Filtros:** siempre visibles bajo el título, nunca detrás de un menú. El filtro aplicado se
-  muestra como chip con `✕` y borde navy; los no aplicados con borde tenue y `▾`.
+- **Filtros (`FilterBar`, `src/components/admin/filter-bar.tsx`):** siempre visibles bajo el
+  título, nunca detrás de un menú. Los desplegables no se mueven (el aplicado lleva un contador)
+  y lo aplicado baja a la fila «Filtrando por», un chip con `✕` por filtro y «Quitar todos». Un
+  filtro en su valor por defecto sin forma de apagarse (`offValue`) no sale como chip.
+- **Desplegables (`Select`, `src/components/ui/select.tsx`):** nunca `<select>` nativo en admin;
+  la lista nativa del sistema rompe la marca. Listas largas con búsqueda: `Combobox` de base-ui
+  (ver `InstitucionCombobox`). En e2e se eligen con `elegir()` de `e2e/helpers/controles.ts`.
+- **Fechas y horas (`DatePicker`, `DateRangePicker`, `TimePicker` en `src/components/ui/`):**
+  nunca `type="date"` / `type="time"`. Se escriben (5/10/2026, 8:07, 1730, 8 pm) o se eligen;
+  envían el mismo formato que antes (`YYYY-MM-DD`, `HH:mm` 24 h) en un campo oculto con `name`.
+  El calendario es `react-day-picker` sin su hoja de estilos (`src/components/ui/calendar.tsx`).
+  Ojo: los eventos de sus cajas internas suben hasta el `onChange` del `<form>`; un formulario
+  que los use controlados no debe releer esos valores del DOM en su `onChange`.
 - **Progreso de horas:** barra de `8 px` (`radius 4px`, pista `#eceae4`) dentro de tablas; anillo
   con `conic-gradient` para tarjetas destacadas. Color por tramo: `green` ≥50 %, `amber` 25–49 %,
   `red` <25 %. Siempre acompañado del número (`126 / 240`), nunca solo la barra.
