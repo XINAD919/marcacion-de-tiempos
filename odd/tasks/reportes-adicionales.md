@@ -35,7 +35,7 @@ S5 — Sidebar: each new report gets its own item under ANÁLISIS (continuation 
 | T5 | S5 nav items + AGENTS.md + e2e smoke | inline (parent owns shared files) | done | see last commit |
 | T6 | S1 batch printing per institución | — | pending, out of v1 | |
 | T7a | S3 columns + correccionService writes them | inline (Risk item 1: migration) | done | see commit |
-| T7b | S3 audit report page + Excel + sidebar | pending | pending | |
+| T7b | S3 audit report page + Excel + sidebar | delegated (context backstop) | done | see commit |
 
 ## Log
 
@@ -48,3 +48,4 @@ S5 — Sidebar: each new report gets its own item under ANÁLISIS (continuation 
 - L7: `load(scope, soloActivos=false)` change in reporteService is additive; existing callers keep `estado: undefined` in `whereFor`; `reporteService.test.ts` asserts Cumplimiento rows gain no fields.
 - L8 (2026-10-24, user): «AGREGUEMOSLOS» — answer to: deduce the action or add the `accion` and `registrada_en` columns.
 - L9: T7a RED 4 tests failed → GREEN 23/23 in correccionService.test.ts; migration 20261025022643_auditoria_correcciones applied with `migrate deploy`; dev DB check: 112 existing rows, all `registradaEn` NULL and `accion` NULL.
+- L10: T7b seam check: vitest 59 files / 480 tests pass; tsc clean; eslint 0 errors; build OK; e2e reportes 3/3 (writer run, no React warnings).

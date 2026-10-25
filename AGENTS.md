@@ -166,7 +166,9 @@ src/
 - `attendance_logs`: id, user_id (FK), tipo (IN/OUT), metodo (face/qr/manual), confianza, device_id,
   marcado_en, más los campos de corrección: registrado_por_id (admin que la creó a mano), motivo
   (obligatorio en manuales, 3–300 caracteres), anulada_en, anulada_por_id, motivo_anulacion y
-  reemplaza_a_id (la marcación que esta copia sustituye). **Nada se borra**: anular marca la fila y
+  reemplaza_a_id (la marcación que esta copia sustituye), accion (`registrar-entrada` |
+  `registrar-salida` | `corregir` | `restaurar` | `reasignar`, solo en filas de coordinación) y
+  registradaEn (cuándo se escribió la fila; NULL en filas anteriores a la columna). **Nada se borra**: anular marca la fila y
   corregir / restaurar / reasignar anulan la original y crean una copia con `reemplaza_a_id`.
   Las manuales llevan `metodo = "manual"` y `device_id = "coordinacion"`, y no pasan por el
   «tiempo mínimo antes de la salida». Toda lectura que alimente horas, tipo de la siguiente
@@ -376,8 +378,8 @@ Escala por contexto:
 - [x] Constancia de horas por persona (`/admin/reportes/constancias`): página imprimible
       («Guardar como PDF» del navegador, sin librería de PDF) + Excel del detalle diario
 - [ ] Constancias en lote por institución (imprimir todas de una vez)
-- [ ] Auditoría de correcciones: falta decidir si se deduce la acción o se agregan columnas
-      (`attendance_logs` no guarda qué acción hizo la corrección ni cuándo se registró)
+- [x] Auditoría de correcciones (`/admin/reportes/auditoria`): usa `accion` y `registradaEn`;
+      las correcciones anteriores a esas columnas salen con la acción deducida y sin fecha
 - [ ] "Cierre automático sin salida" (4g): hoy una entrada sin salida queda pendiente y no suma
 - [x] Brandear la app con el tema de shadcn/ui (tokens cableados en `globals.css`)
 - [x] QR del carnet como respaldo en el kiosko (maqueta 1e): carnet virtual por correo, leído

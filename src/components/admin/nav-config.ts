@@ -45,6 +45,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { id: "reportes-cumplimiento", label: "Cumplimiento de horas", href: "/admin/reportes/cumplimiento" },
       { id: "reportes-consolidado", label: "Por institución y sede", href: "/admin/reportes/consolidado" },
       { id: "reportes-constancias", label: "Constancias de horas", href: "/admin/reportes/constancias" },
+      { id: "reportes-auditoria", label: "Auditoría de correcciones", href: "/admin/reportes/auditoria" },
     ],
   },
   {

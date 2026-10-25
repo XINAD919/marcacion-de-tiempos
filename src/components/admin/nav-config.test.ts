@@ -59,6 +59,16 @@ describe("Reportes en el menú", () => {
     expect(asistencia && isNavItemActive(asistencia, "/admin/reportes/constancias/abc")).toBe(false);
   });
 
+  it("Auditoría tiene ítem propio bajo ANÁLISIS, después de Constancias", () => {
+    const analisis = NAV_SECTIONS.find((s) => s.id === "analisis")!;
+    const ids = analisis.items.map((i) => i.id);
+    expect(ids.indexOf("reportes-auditoria")).toBe(ids.indexOf("reportes-constancias") + 1);
+    const auditoria = items.find((i) => i.id === "reportes-auditoria");
+    expect(auditoria?.href).toBe("/admin/reportes/auditoria");
+    expect(auditoria && isNavItemActive(auditoria, "/admin/reportes/auditoria")).toBe(true);
+    expect(asistencia && isNavItemActive(asistencia, "/admin/reportes/auditoria")).toBe(false);
+  });
+
   it("Cumplimiento está activo en su ruta y no en Asistencia", () => {
     expect(cumplimiento && isNavItemActive(cumplimiento, "/admin/reportes/cumplimiento")).toBe(true);
     expect(cumplimiento && isNavItemActive(cumplimiento, "/admin/reportes")).toBe(false);

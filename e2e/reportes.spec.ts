@@ -24,6 +24,7 @@ test("cada reporte tiene su ítem en el menú y carga", async ({ page }) => {
     { item: "Cumplimiento de horas", heading: "Cumplimiento de horas" },
     { item: "Por institución y sede", heading: "Por institución y sede" },
     { item: "Constancias de horas", heading: "Constancias de horas" },
+    { item: "Auditoría de correcciones", heading: "Auditoría de correcciones" },
   ];
 
   for (const { item, heading } of reportes) {
@@ -34,7 +35,7 @@ test("cada reporte tiene su ítem en el menú y carga", async ({ page }) => {
 });
 
 test("las exportaciones de los reportes devuelven un Excel", async ({ page }) => {
-  for (const url of ["/api/reportes/export", "/api/reportes/asistencia/export", "/api/reportes/consolidado/export"]) {
+  for (const url of ["/api/reportes/export", "/api/reportes/asistencia/export", "/api/reportes/consolidado/export", "/api/reportes/auditoria/export"]) {
     const response = await page.request.get(url);
     expect(response.status(), url).toBe(200);
     expect(response.headers()["content-type"], url).toContain(XLSX);
