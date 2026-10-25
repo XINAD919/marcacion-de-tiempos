@@ -403,6 +403,14 @@ Escala por contexto:
 - Para debugging: pasos claros de reproducción y solución
 - Respetar la sección **Imagen de marca y sistema de diseño**: no introducir colores, fuentes ni
   radios fuera de los tokens definidos sin acordarlo primero
+- **Revisión final con React Doctor:** antes de cerrar una feature, después de tests, `tsc`,
+  build y e2e, correr `pnpx react-doctor@latest --verbose --scope changed` (o `pnpm doctor`) y
+  revisar cada hallazgo: arreglar los que sean defectos reales y anotar por qué se descartan los
+  demás. No aplicar sus «fixes» a ciegas: ya propuso usar el texto como `key` en una lista con
+  textos repetidos, que reintroducía un bug. Falsos positivos conocidos, que no se tocan:
+  `async-await-in-loop` en `envioCarnetsService` (es secuencial a propósito, por
+  `carnets_por_hora`), `only-export-components` en `button`/`badge` de shadcn, `no-fetch-in-effect`
+  en el bucle del kiosko y `js-set-map-lookups` sobre `String.includes` en `auditoria.ts`.
 - **Mensajes de commit en español con formato [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/)**:
   `tipo(ámbito opcional): descripción` en imperativo y minúscula, sin punto final. Tipos:
   `feat`, `fix`, `refactor`, `style`, `docs`, `test`, `chore`, `build`, `perf`. Cuerpo opcional

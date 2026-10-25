@@ -110,7 +110,7 @@ export default async function ConstanciaPage({ params, searchParams }: PageProps
                 <TableRow key={dia.fecha}>
                   <TableCell className="tabular-nums">{dia.fecha}</TableCell>
                   <TableCell className="tabular-nums">
-                    {dia.tramos.map((tramo, i) => <span key={i} className="block">{tramo}</span>)}
+                    {dia.tramos.map((tramo) => <span key={tramo.clave} className="block">{tramo.texto}</span>)}
                   </TableCell>
                   <TableCell className="text-right font-semibold text-navy tabular-nums">{hours(dia.jornadaMs)}</TableCell>
                   <TableCell className="text-brand-amber-ink">{dia.manual ? "Registrada por coordinación" : ""}</TableCell>

@@ -22,10 +22,16 @@ export interface Periodo {
   hasta: Date;
 }
 
+/** `clave` sale de la marca que abre el tramo: única aunque dos tramos digan lo mismo. */
+export interface Tramo {
+  clave: string;
+  texto: string;
+}
+
 export interface DiaConstancia {
   /** Día local, "YYYY-MM-DD". */
   fecha: string;
-  tramos: string[];
+  tramos: Tramo[];
   jornadaMs: number;
   /** Algún tramo del día lo registró coordinación a mano. */
   manual: boolean;
@@ -57,19 +63,22 @@ export function resolvePeriodo(
 }
 
 /** Tramos «08:00 – 12:00» de un día; una entrada sin salida queda «08:00 – sin salida». */
-function tramosDelDia(marcas: MarcaConstancia[]): string[] {
-  const tramos: string[] = [];
+function tramosDelDia(marcas: MarcaConstancia[]): Tramo[] {
+  const tramos: Tramo[] = [];
+  const clave = (tipo: string, en: Date) => `${tipo}-${en.getTime()}`;
   let abierta: Date | null = null;
   for (const marca of marcas) {
     if (marca.tipo === "IN") {
-      if (abierta) tramos.push(`${formatTime(abierta)} – sin salida`);
+      if (abierta) tramos.push({ clave: clave("IN", abierta), texto: `${formatTime(abierta)} – sin salida` });
       abierta = marca.marcadoEn;
     } else if (marca.tipo === "OUT") {
-      tramos.push(abierta ? `${formatTime(abierta)} – ${formatTime(marca.marcadoEn)}` : `sin entrada – ${formatTime(marca.marcadoEn)}`);
+      tramos.push(abierta
+        ? { clave: clave("IN", abierta), texto: `${formatTime(abierta)} – ${formatTime(marca.marcadoEn)}` }
+        : { clave: clave("OUT", marca.marcadoEn), texto: `sin entrada – ${formatTime(marca.marcadoEn)}` });
       abierta = null;
     }
   }
-  if (abierta) tramos.push(`${formatTime(abierta)} – sin salida`);
+  if (abierta) tramos.push({ clave: clave("IN", abierta), texto: `${formatTime(abierta)} – sin salida` });
   return tramos;
 }
 
@@ -99,7 +108,7 @@ export function buildDiasConstancia(
 export function constanciaExportRows(dias: DiaConstancia[]): Record<string, string | number>[] {
   return dias.map((dia) => ({
     Fecha: dia.fecha,
-    Tramos: dia.tramos.join(" · "),
+    Tramos: dia.tramos.map((t) => t.texto).join(" · "),
     "Jornada (h)": msToHours(dia.jornadaMs, 2),
     "Registrada por coordinación": dia.manual ? "Sí" : "No",
   }));

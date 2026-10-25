@@ -55,14 +55,26 @@ describe("buildDiasConstancia", () => {
     );
     expect(dias).toHaveLength(1);
     expect(dias[0]!.fecha).toBe("2026-09-14");
-    expect(dias[0]!.tramos).toEqual(["08:00 – 12:00", "13:00 – 15:00"]);
+    expect(dias[0]!.tramos.map((t) => t.texto)).toEqual(["08:00 – 12:00", "13:00 – 15:00"]);
     expect(dias[0]!.jornadaMs).toBe(6 * HOUR);
     expect(workedMs).toBe(6 * HOUR);
   });
 
+  it("dos tramos con el mismo texto tienen claves distintas (sirven de key en React)", () => {
+    const { dias } = buildDiasConstancia(
+      [marca("IN", "21:50"), marca("OUT", "21:50"), marca("IN", "21:50"), marca("OUT", "21:50")].map((m, i) => ({
+        ...m, marcadoEn: new Date(m.marcadoEn.getTime() + i * 1000),
+      })),
+      periodo, {}
+    );
+    const [a, b] = dias[0]!.tramos;
+    expect(a!.texto).toBe(b!.texto);
+    expect(a!.clave).not.toBe(b!.clave);
+  });
+
   it("una entrada sin salida dice «sin salida» y no suma", () => {
     const { dias, workedMs } = buildDiasConstancia([marca("IN", "08:00")], periodo, {});
-    expect(dias[0]!.tramos).toEqual(["08:00 – sin salida"]);
+    expect(dias[0]!.tramos.map((t) => t.texto)).toEqual(["08:00 – sin salida"]);
     expect(dias[0]!.jornadaMs).toBe(0);
     expect(workedMs).toBe(0);
   });
