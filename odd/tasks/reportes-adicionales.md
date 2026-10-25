@@ -11,6 +11,12 @@ S1 — Constancia de horas por practicante (accepted proposal, verbatim):
 - Scope v1: one person per constancia, with optional period (desde/hasta). Batch printing for a whole institución is out of v1 (task T6, pending).
 - Only valid marks (`MARCACION_VALIDA`). Hours with `sumWorkedMs` and `jornadaMaximaHoras` cap. Voluntarios naturales (horasRequeridas 0): hours without goal or percentage.
 
+S6 — Constancias en lote (accepted proposal, verbatim from S1): «Filtros: persona; o institución + período, para generar todas las constancias de una vez.»
+- Page `/admin/reportes/constancias/lote` with the list filters (q, tipo, institución, sede) + desde/hasta; one constancia per printed page.
+- Requires institución or sede (else ~2,700 pages); cap 300 per batch with a plain message to narrow by sede.
+- Same document and same shaping function as the single constancia (no divergence). Logs fetched by relation filter (`user: where`), never `userId in [...]` (SQL Server 2,100-parameter limit).
+- Entry: «Imprimir todas (N)» on the constancias list when institución or sede is filtered.
+
 S2 — Consolidado por institución y sede (accepted proposal, verbatim):
 > Cifras por institución o sede: «practicantes activos, horas acumuladas, avance promedio, cuántos están en curso, por finalizar o completados, y cuántos en riesgo (<25 %).» Filtros: «tipo de institución, sede, solo activos.» Salida: «tabla + exportar a Excel. Cada fila lleva a *Cumplimiento* con ese filtro ya puesto.»
 - Reuse `progress.ts` / `buildReporteRow` logic; never re-implement worked-hours computation.
@@ -33,7 +39,7 @@ S5 — Sidebar: each new report gets its own item under ANÁLISIS (continuation 
 | T3 | S1 | delegated (writer trigger a: parallel with T4, disjoint surfaces) | done | 17ddf99 |
 | T4 | S2 | delegated (writer trigger a: parallel with T3, disjoint surfaces) | done | 178eda5 |
 | T5 | S5 nav items + AGENTS.md + e2e smoke | inline (parent owns shared files) | done | see last commit |
-| T6 | S1 batch printing per institución | — | pending, out of v1 | |
+| T6 | S6 batch printing | delegated (context backstop) | done | see commit |
 | T7a | S3 columns + correccionService writes them | inline (Risk item 1: migration) | done | see commit |
 | T7b | S3 audit report page + Excel + sidebar | delegated (context backstop) | done | see commit |
 
@@ -51,3 +57,5 @@ S5 — Sidebar: each new report gets its own item under ANÁLISIS (continuation 
 - L10: T7b seam check: vitest 59 files / 480 tests pass; tsc clean; eslint 0 errors; build OK; e2e reportes 3/3 (writer run, no React warnings).
 - L11: independent verifier (Risk item 1): S1–S5 met, no blockers; migrate status up to date, migrate diff empty; 480 tests, tsc clean. Advisories: Consolidado → Cumplimiento link does not carry «solo activos»; legacy deduced events without fecha only under «Todo»; future fechaInicio gives an empty default period.
 - L12 (2026-10-24, user): «y aplicaquemos lo de los pendientes» → chose «Hora del carnet en Bogotá» and «Link Consolidado → Cumplimiento». Cumplimiento gained an Estado filter (screen + Excel); group links carry tipo, institución/sede and «solo activos»; carnet timestamp fixed to America/Bogota. 488 tests, tsc, build, e2e 3/3 pass.
+- L13 (2026-10-24, user): «vamos con las constancias en lote (T6)».
+- L14: T6 verified: 497 tests, tsc, eslint 0 errors, build, react-doctor (only the documented false positive). e2e lote test was skipping on a dropdown hydration race; made deterministic (read-only Prisma lookup + URL filter) and added a print-media check (sidebar hidden, break-after page on all but the last constancia); 4/4 twice.

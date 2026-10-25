@@ -377,7 +377,8 @@ Escala por contexto:
       calculadas igual que Cumplimiento (`getConsolidado` reutiliza `load` de `reporteService`)
 - [x] Constancia de horas por persona (`/admin/reportes/constancias`): página imprimible
       («Guardar como PDF» del navegador, sin librería de PDF) + Excel del detalle diario
-- [ ] Constancias en lote por institución (imprimir todas de una vez)
+- [x] Constancias en lote (`/admin/reportes/constancias/lote`): exige institución o sede, tope de
+      300 por lote, una hoja por persona; usa la misma `armarConstancia` que la constancia individual
 - [x] Auditoría de correcciones (`/admin/reportes/auditoria`): usa `accion` y `registradaEn`;
       las correcciones anteriores a esas columnas salen con la acción deducida y sin fecha
 - [ ] "Cierre automático sin salida" (4g): hoy una entrada sin salida queda pendiente y no suma

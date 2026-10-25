@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { getConstancia } from "./constanciaService";
+import { getConstancia, getConstanciasLote, MAX_CONSTANCIAS_LOTE } from "./constanciaService";
 import { MARCACION_VALIDA } from "./marcacionValida";
 import { prisma } from "./prisma";
 import { sumWorkedMs } from "./workedTime";
@@ -8,6 +8,8 @@ import { sumWorkedMs } from "./workedTime";
 const PREFIX = "990091";
 const HOUR = 60 * 60 * 1000;
 let userId: string;
+let institucionId: number;
+let sedeId: number;
 
 const at = (hhmm: string, day: string) => new Date(`${day}T${hhmm}:00`);
 
@@ -17,10 +19,14 @@ async function cleanup() {
   await prisma.attendanceLog.updateMany({ where: { userId: { in: ids } }, data: { reemplazaAId: null } });
   await prisma.attendanceLog.deleteMany({ where: { userId: { in: ids } } });
   await prisma.user.deleteMany({ where: { id: { in: ids } } });
+  await prisma.institucion.deleteMany({ where: { nombre: { startsWith: `Inst ${PREFIX}` } } });
+  await prisma.sede.deleteMany({ where: { nombre: { startsWith: `Sede ${PREFIX}` } } });
 }
 
 beforeAll(async () => {
   await cleanup();
+  institucionId = (await prisma.institucion.create({ data: { nombre: `Inst ${PREFIX}`, tipo: "universidad" } })).id;
+  sedeId = (await prisma.sede.create({ data: { nombre: `Sede ${PREFIX}` } })).id;
   userId = (await prisma.user.create({
     data: { cedula: `${PREFIX}001`, nombre: "Prueba Constancia", tipo: "natural", horaInicio: "08:00", horaFin: "12:00" },
   })).id;
@@ -32,6 +38,20 @@ beforeAll(async () => {
   await mk("OUT", at("10:00", "2026-03-10"), { metodo: "manual", motivo: "Olvidó marcar" });
   // Anulada: no debe contar.
   await mk("IN", at("08:00", "2026-03-11"), { anuladaEn: new Date() });
+
+  // Dos personas más de la institución, fuera de orden alfabético de creación.
+  const otra = async (cedula: string, nombre: string, sede?: number) => (await prisma.user.create({
+    data: { cedula, nombre, tipo: "practicante", horasRequeridas: 100, institucionId, sedeId: sede, fechaInicio: new Date(Date.UTC(2026, 2, 1)) },
+  })).id;
+  const zeta = await otra(`${PREFIX}003`, "Zeta Lote");
+  const alfa = await otra(`${PREFIX}002`, "Alfa Lote", sedeId);
+  for (const id of [zeta, alfa]) {
+    await prisma.attendanceLog.createMany({ data: [
+      { userId: id, tipo: "IN", metodo: "face", deviceId: "t", marcadoEn: at("08:00", "2026-03-03") },
+      { userId: id, tipo: "OUT", metodo: "face", deviceId: "t", marcadoEn: at("11:00", "2026-03-03") },
+      { userId: id, tipo: "IN", metodo: "face", deviceId: "t", marcadoEn: at("08:00", "2026-03-04"), anuladaEn: new Date() },
+    ] });
+  }
 });
 
 afterAll(async () => {
@@ -57,5 +77,49 @@ describe("getConstancia", () => {
     expect(c?.dias).toHaveLength(1);
     expect(c?.periodoMs).toBe(2 * HOUR);
     expect(c?.totalMs).toBe(6 * HOUR);
+  });
+});
+
+describe("getConstanciasLote", () => {
+  const params = { desde: "2026-03-01", hasta: "2026-03-31" };
+  const hoy = new Date("2026-04-01T10:00:00");
+
+  it("sin institución ni sede: falta filtro, sin consultar personas", async () => {
+    expect(await getConstanciasLote({ q: "Lote" }, params, hoy)).toEqual({ estado: "falta-filtro" });
+  });
+
+  it("una constancia por persona de la institución, ordenadas por nombre", async () => {
+    const r = await getConstanciasLote({ institucion: institucionId }, params, hoy);
+    expect(r.estado).toBe("ok");
+    if (r.estado !== "ok") return;
+    expect(r.constancias.map((c) => c.user.nombre)).toEqual(["Alfa Lote", "Zeta Lote"]);
+    expect(r.constancias[0].periodoMs).toBe(3 * HOUR); // la marca anulada no cuenta
+  });
+
+  it("filtra también por sede", async () => {
+    const r = await getConstanciasLote({ sede: sedeId }, params, hoy);
+    expect(r.estado === "ok" && r.constancias.map((c) => c.user.nombre)).toEqual(["Alfa Lote"]);
+  });
+
+  it("cada constancia del lote es idéntica a la individual", async () => {
+    const r = await getConstanciasLote({ institucion: institucionId }, params, hoy);
+    if (r.estado !== "ok") throw new Error("se esperaba ok");
+    for (const c of r.constancias) expect(c).toEqual(await getConstancia(c.user.id, params, hoy));
+  });
+
+  it("sin período, cada persona parte de su propia fecha de inicio", async () => {
+    const r = await getConstanciasLote({ institucion: institucionId }, {}, hoy);
+    if (r.estado !== "ok") throw new Error("se esperaba ok");
+    expect(r.constancias[0].periodo.desde).toEqual(new Date(2026, 2, 1));
+  });
+
+  it("más personas que el máximo: demasiadas, con el conteo", async () => {
+    expect(MAX_CONSTANCIAS_LOTE).toBe(300);
+    expect(await getConstanciasLote({ institucion: institucionId }, params, hoy, 1)).toEqual({ estado: "demasiadas", total: 2, max: 1 });
+  });
+
+  it("filtro sin personas: ok y vacío", async () => {
+    const r = await getConstanciasLote({ institucion: institucionId, q: "NadieAsi" }, params, hoy);
+    expect(r).toEqual({ estado: "ok", constancias: [] });
   });
 });

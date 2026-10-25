@@ -5,7 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { etiquetaOpcion } from "@/lib/catalogo/nombres";
 import {
-  CONSTANCIAS_ORDER, CONSTANCIAS_PATH, constanciaHref, constanciasHref, parseConstanciaFilters,
+  CONSTANCIAS_ORDER, CONSTANCIAS_PATH, constanciaHref, constanciasHref, constanciasLoteHref, parseConstanciaFilters,
 } from "@/lib/reportes/constancia";
 import { msToHours } from "@/lib/reportes/progress";
 import { listCatalogo } from "@/lib/server/catalogoService";
@@ -29,11 +29,20 @@ export default async function ConstanciasPage({ searchParams }: PageProps<"/admi
 
   const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const to = Math.min(page * PAGE_SIZE, total);
+  const puedeImprimirTodas = Boolean((filters.institucion || filters.sede) && total > 0);
   const hasFilters = Boolean(filters.q || filters.tipo || filters.institucion || filters.sede);
 
   return (
     <>
-      <PageHeader title="Constancias de horas" description={`${countFormat.format(total)} personas · elige una para ver su constancia`}>
+      <PageHeader
+        title="Constancias de horas"
+        description={`${countFormat.format(total)} personas · elige una para ver su constancia`}
+        actions={puedeImprimirTodas && (
+          <Link href={constanciasLoteHref(filters)} className={buttonVariants({ variant: "outline" })}>
+            Imprimir todas ({countFormat.format(total)})
+          </Link>
+        )}
+      >
         <FiltersBar
           basePath={CONSTANCIAS_PATH} order={CONSTANCIAS_ORDER} params={{ ...filters }}
           defs={[
@@ -42,6 +51,9 @@ export default async function ConstanciasPage({ searchParams }: PageProps<"/admi
             { key: "sede", label: "Sede", options: catalogo.sedes.map((item) => ({ value: String(item.id), label: etiquetaOpcion(item) })) },
           ]}
         />
+        {!filters.institucion && !filters.sede && (
+          <p className="text-[13px] text-muted-foreground">Filtra por institución o sede para imprimir todas.</p>
+        )}
       </PageHeader>
 
       {total === 0 ? (

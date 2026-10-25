@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDiasConstancia, constanciaExportHref, constanciaExportRows, parseConstanciaFilters, resolvePeriodo, type MarcaConstancia } from "./constancia";
+import { buildDiasConstancia, constanciaExportHref, constanciasLoteHref, constanciaExportRows, parseConstanciaFilters, resolvePeriodo, type MarcaConstancia } from "./constancia";
 
 const HOUR = 60 * 60 * 1000;
 const at = (hhmm: string, day = "2026-09-14") => new Date(`${day}T${hhmm}:00`);
@@ -127,5 +127,18 @@ describe("enlaces", () => {
   it("los filtros de la lista ignoran la página inválida", () => {
     expect(parseConstanciaFilters({ page: "-3", q: " ana " }).page).toBe(1);
     expect(parseConstanciaFilters({ q: " ana " }).q).toBe("ana");
+  });
+});
+
+describe("constanciasLoteHref", () => {
+  it("lleva q, tipo, institución y sede, y descarta la página", () => {
+    const filters = parseConstanciaFilters({ q: "ana", tipo: "colegio", institucion: "3", sede: "2", page: "4" });
+    const params = new URLSearchParams(constanciasLoteHref(filters).split("?")[1]);
+    expect(constanciasLoteHref(filters).startsWith("/admin/reportes/constancias/lote?")).toBe(true);
+    expect(Object.fromEntries(params)).toEqual({ q: "ana", tipo: "colegio", institucion: "3", sede: "2" });
+  });
+
+  it("sin filtros es la ruta sola", () => {
+    expect(constanciasLoteHref(parseConstanciaFilters({}))).toBe("/admin/reportes/constancias/lote");
   });
 });

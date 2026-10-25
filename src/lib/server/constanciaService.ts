@@ -1,6 +1,6 @@
 import { dateOnlyToLocal } from "@/lib/reportes/dates";
 import {
-  type ConstanciaFilters, type DiaConstancia, type Periodo,
+  type ConstanciaFilters, type DiaConstancia, type MarcaConstancia, type Periodo,
   buildDiasConstancia, resolvePeriodo,
 } from "@/lib/reportes/constancia";
 import { getConfig } from "./config";
@@ -68,33 +68,29 @@ export interface Constancia {
   totalMs: number;
 }
 
-export async function getConstancia(
-  userId: string,
-  params: Record<string, string | string[] | undefined>,
-  hoy: Date = new Date()
-): Promise<Constancia | null> {
-  const [user, config, logs] = await Promise.all([
-    prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true, nombre: true, cedula: true, tipo: true, horasRequeridas: true, fechaInicio: true,
-        institucion: { select: { nombre: true } }, sede: { select: { nombre: true } },
-      },
-    }),
-    getConfig(),
-    prisma.attendanceLog.findMany({
-      where: { userId, ...MARCACION_VALIDA },
-      orderBy: { marcadoEn: "asc" },
-      select: { tipo: true, metodo: true, marcadoEn: true },
-    }),
-  ]);
-  if (!user) return null;
+type UserConstancia = NonNullable<Awaited<ReturnType<typeof findUserConstancia>>>;
+type Params = Record<string, string | string[] | undefined>;
 
-  const worked: WorkedTimeOptions = { maxDailyMs: config.jornadaMaximaHoras * HOUR_MS };
+const USER_SELECT = {
+  id: true, nombre: true, cedula: true, tipo: true, horasRequeridas: true, fechaInicio: true,
+  institucion: { select: { nombre: true } }, sede: { select: { nombre: true } },
+} as const;
+
+function findUserConstancia(userId: string) {
+  return prisma.user.findUnique({ where: { id: userId }, select: USER_SELECT });
+}
+
+/** Única forma de armar una constancia: la usan la individual y el lote, así no divergen. */
+function armarConstancia(
+  user: UserConstancia,
+  logs: MarcaConstancia[],
+  params: Params,
+  hoy: Date,
+  worked: WorkedTimeOptions
+): Constancia {
   const fechaInicio = user.fechaInicio ? dateOnlyToLocal(user.fechaInicio) : null;
   const periodo = resolvePeriodo(params, { fechaInicio, primeraMarca: logs[0]?.marcadoEn ?? null, hoy });
   const { dias, workedMs } = buildDiasConstancia(logs, periodo, worked);
-
   return {
     user: {
       id: user.id, nombre: user.nombre, cedula: user.cedula, tipo: user.tipo,
@@ -103,4 +99,61 @@ export async function getConstancia(
     },
     periodo, dias, periodoMs: workedMs, totalMs: sumWorkedMs(logs, worked),
   };
+}
+
+export async function getConstancia(userId: string, params: Params, hoy: Date = new Date()): Promise<Constancia | null> {
+  const [user, config, logs] = await Promise.all([
+    findUserConstancia(userId),
+    getConfig(),
+    prisma.attendanceLog.findMany({
+      where: { userId, ...MARCACION_VALIDA },
+      orderBy: { marcadoEn: "asc" },
+      select: { tipo: true, metodo: true, marcadoEn: true },
+    }),
+  ]);
+  if (!user) return null;
+  return armarConstancia(user, logs, params, hoy, { maxDailyMs: config.jornadaMaximaHoras * HOUR_MS });
+}
+
+export const MAX_CONSTANCIAS_LOTE = 300;
+
+export type ConstanciasLote =
+  | { estado: "falta-filtro" }
+  | { estado: "demasiadas"; total: number; max: number }
+  | { estado: "ok"; constancias: Constancia[] };
+
+/** Todas las constancias de una institución o sede; el mismo armado que la individual. */
+export async function getConstanciasLote(
+  filters: ConstanciaFilters,
+  params: Params,
+  hoy: Date = new Date(),
+  max: number = MAX_CONSTANCIAS_LOTE
+): Promise<ConstanciasLote> {
+  if (!filters.institucion && !filters.sede) return { estado: "falta-filtro" };
+  const where = whereFor({ q: filters.q, tipo: filters.tipo, institucion: filters.institucion, sede: filters.sede });
+
+  const total = await prisma.user.count({ where });
+  if (total > max) return { estado: "demasiadas", total, max };
+  if (total === 0) return { estado: "ok", constancias: [] };
+
+  // Los registros se leen por la relación, nunca con `userId in [...]` (límite de 2.100 parámetros de SQL Server).
+  const [config, users, logs] = await Promise.all([
+    getConfig(),
+    prisma.user.findMany({ where, orderBy: [{ nombre: "asc" }, { id: "asc" }], select: USER_SELECT }),
+    prisma.attendanceLog.findMany({
+      where: { user: where, ...MARCACION_VALIDA },
+      orderBy: { marcadoEn: "asc" },
+      select: { userId: true, tipo: true, metodo: true, marcadoEn: true },
+    }),
+  ]);
+
+  const porPersona = new Map<string, MarcaConstancia[]>();
+  for (const { userId, ...marca } of logs) {
+    const lista = porPersona.get(userId);
+    if (lista) lista.push(marca);
+    else porPersona.set(userId, [marca]);
+  }
+
+  const worked: WorkedTimeOptions = { maxDailyMs: config.jornadaMaximaHoras * HOUR_MS };
+  return { estado: "ok", constancias: users.map((u) => armarConstancia(u, porPersona.get(u.id) ?? [], params, hoy, worked)) };
 }

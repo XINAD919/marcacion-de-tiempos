@@ -6,7 +6,7 @@
 
 import { marcasPorDia } from "@/lib/marcaciones/dias";
 import { formatTime, parseDayParam, startOfDay, toDayParam } from "@/lib/reportes/dates";
-import { buildHref } from "@/lib/reportes/href";
+import { buildHref, toQuery } from "@/lib/reportes/href";
 import { msToHours } from "@/lib/reportes/progress";
 import { type Filters, parseUsuarioFilters } from "@/lib/usuarios/filters";
 import { sumWorkedMs, type WorkedTimeOptions } from "@/lib/server/workedTime";
@@ -128,6 +128,15 @@ export function parseConstanciaFilters(params: SearchParams): ConstanciaFilters 
 
 export function constanciasHref(current: ConstanciaFilters, changes: Partial<ConstanciaFilters>): string {
   return buildHref(CONSTANCIAS_PATH, { ...current }, { ...changes }, { order: CONSTANCIAS_ORDER });
+}
+
+export const CONSTANCIAS_LOTE_PATH = `${CONSTANCIAS_PATH}/lote`;
+const LOTE_ORDER = ["q", "tipo", "institucion", "sede"] as const;
+
+/** Enlace a las constancias en lote con los filtros de la lista (sin página). */
+export function constanciasLoteHref(filters: ConstanciaFilters, periodo?: { desde?: string; hasta?: string }): string {
+  const query = toQuery({ ...filters, ...periodo }, { order: [...LOTE_ORDER, "desde", "hasta"] });
+  return query ? `${CONSTANCIAS_LOTE_PATH}?${query}` : CONSTANCIAS_LOTE_PATH;
 }
 
 /** Enlace a la constancia de una persona; el período solo viaja si se eligió. */
