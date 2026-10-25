@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { cumplimientoExportHref, cumplimientoHref, parseCumplimientoFilters } from "./filters";
 
@@ -61,5 +63,10 @@ describe("cumplimientoExportHref", () => {
 
   it("sin filtros exporta todo el reporte", () => {
     expect(cumplimientoExportHref({ page: 1 })).toBe("/api/reportes/export");
+  });
+
+  it("apunta a una ruta que existe (si no, el botón de exportar da 404)", () => {
+    const { pathname } = new URL(cumplimientoExportHref({ page: 1 }), "https://x");
+    expect(existsSync(join(process.cwd(), "src/app", pathname, "route.ts"))).toBe(true);
   });
 });
