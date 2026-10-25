@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { expect, test } from "@playwright/test";
+import { elegir } from "./helpers/controles";
 
 process.loadEnvFile(".env");
 
@@ -78,7 +79,7 @@ test("los avisos confirman el éxito y señalan los campos con error", async ({ 
   await page.locator("#cedula").fill(CEDULA);
   await page.locator("#institucionId").fill(SUFIJO);
   await page.getByRole("option", { name: INSTITUCION }).click();
-  await page.locator("#sedeId").selectOption({ label: SEDE });
+  await elegir(page, page.locator("#sedeId"), SEDE);
   await page.locator("#fechaInicio").fill("2026-08-01");
   await page.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect(page.getByText("Usuario guardado", { exact: true })).toBeVisible();

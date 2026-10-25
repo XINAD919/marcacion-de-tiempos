@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { type FilterBarDef, FilterBar } from "@/components/admin/filter-bar";
 import { type Filters, hrefWith } from "@/lib/usuarios/filters";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -14,8 +14,7 @@ interface FilterDef {
 }
 
 /**
- * Filtros siempre visibles bajo el título (AGENTS.md › Patrones de UI): el
- * aplicado se ve como chip con ✕ y borde navy; los demás, borde tenue y ▾.
+ * Búsqueda y filtros de Usuarios; los chips de lo aplicado los pinta FilterBar.
  */
 export function FiltersBar({ filters, defs }: { filters: Filters; defs: FilterDef[] }) {
   const router = useRouter();
@@ -30,8 +29,14 @@ export function FiltersBar({ filters, defs }: { filters: Filters; defs: FilterDe
     return () => clearTimeout(timeout);
   }, [query, filters, router]);
 
+  const defsBar: FilterBarDef[] = defs.map((def) => {
+    const value = filters[def.key] ? String(filters[def.key]) : undefined;
+    return { ...def, value, applied: value !== undefined, removeHref: hrefWith(filters, { [def.key]: undefined }) };
+  });
+  const clearHref = hrefWith(filters, { q: undefined, ...Object.fromEntries(defs.map((def) => [def.key, undefined])) });
+
   return (
-    <div className="flex flex-wrap items-center gap-2.5">
+    <FilterBar defs={defsBar} onPick={(key, value) => router.push(hrefWith(filters, { [key]: value }))} clearHref={clearHref}>
       <input
         type="search"
         value={query}
@@ -41,47 +46,6 @@ export function FiltersBar({ filters, defs }: { filters: Filters; defs: FilterDe
         className="h-10.5 w-full max-w-82 rounded-lg border-[1.5px] border-input bg-row-alt px-3.5 text-sm text-navy outline-none placeholder:text-navy/50 focus-visible:border-navy focus-visible:ring-3 focus-visible:ring-navy/15"
       />
 
-      {defs.map((def) => {
-        const applied = filters[def.key];
-        if (applied) {
-          const label = def.options.find((option) => option.value === String(applied))?.label ?? String(applied);
-          return (
-            <Link
-              key={def.key}
-              href={hrefWith(filters, { [def.key]: undefined })}
-              aria-label={`Quitar filtro ${def.label}: ${label}`}
-              className="flex h-10.5 items-center gap-2 rounded-lg border-[1.5px] border-navy bg-white px-3.5 text-sm font-semibold text-navy hover:bg-bone-2"
-            >
-              {def.label}: {label}
-              <span aria-hidden>✕</span>
-            </Link>
-          );
-        }
-
-        return (
-          <div key={def.key} className="relative">
-            <select
-              aria-label={def.label}
-              value=""
-              onChange={(event) => router.push(hrefWith(filters, { [def.key]: event.target.value }))}
-              disabled={def.options.length === 0}
-              className="h-10.5 cursor-pointer appearance-none rounded-lg border-[1.5px] border-input bg-white pr-8 pl-3.5 text-sm font-medium text-navy outline-none hover:bg-bone-2 focus-visible:border-navy focus-visible:ring-3 focus-visible:ring-navy/15 disabled:cursor-default disabled:opacity-60"
-            >
-              <option value="" disabled>
-                {def.label}
-              </option>
-              {def.options.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-navy">
-              ▾
-            </span>
-          </div>
-        );
-      })}
-    </div>
+    </FilterBar>
   );
 }
