@@ -97,6 +97,9 @@ export default async function PerfilPage({ params, searchParams }: PageProps<"/a
             <Link href={`/admin/usuarios/${user.id}/editar`} className={buttonVariants({ variant: "outline" })}>
               Editar datos
             </Link>
+            <Link href={`/admin/reportes/constancias/${user.id}`} className={buttonVariants({ variant: "outline" })}>
+              Constancia de horas
+            </Link>
           </>
         }
       />

@@ -15,7 +15,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
 
   return (
-    <div className="flex min-h-dvh bg-bone">
+    <div className="flex min-h-dvh bg-bone print:bg-white">
       <Sidebar
         nombre={session.user.name ?? "Administrador"}
         email={session.user.email ?? ""}

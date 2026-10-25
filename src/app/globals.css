@@ -164,3 +164,9 @@
 @utility ktext-* {
   font-size: calc(--value(number) * var(--u));
 }
+
+/* Impresión (constancias): sin avisos flotantes y con fondo blanco. */
+@media print {
+  [data-sonner-toaster] { display: none !important; }
+  body { background: #fff; }
+}

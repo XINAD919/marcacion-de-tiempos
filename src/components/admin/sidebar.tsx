@@ -10,7 +10,7 @@ interface SidebarProps {
 
 export function Sidebar({ nombre, email, logoutAction }: SidebarProps) {
   return (
-    <aside className="sticky top-0 flex h-dvh w-59 flex-none flex-col bg-sidebar py-5.5">
+    <aside className="print:hidden sticky top-0 flex h-dvh w-59 flex-none flex-col bg-sidebar py-5.5">
       <div className="flex items-center gap-2.5 border-b border-sidebar-border px-5 pb-6">
         <Image
           src="/logo-banco-alimentos.png"
