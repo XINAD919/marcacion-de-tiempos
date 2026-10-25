@@ -38,6 +38,14 @@ describe("findInconsistencias", () => {
     ]);
   });
 
+  it("la entrada sin salida trae la siguiente marca del día, que limita la salida", () => {
+    const r = findInconsistencias([m("a", "IN", "07:00"), m("b", "IN", "13:00")], now);
+    expect(r).toMatchObject([
+      { tipo: "sin-salida", marca: { id: "a" }, siguiente: at("13:00", "2026-10-17") },
+      { tipo: "sin-salida", marca: { id: "b" }, siguiente: null },
+    ]);
+  });
+
   it("una salida sola es sin-entrada, también hoy", () => {
     expect(findInconsistencias([m("a", "OUT", "13:00")], now)).toMatchObject([{ tipo: "sin-entrada" }]);
     expect(findInconsistencias([m("b", "OUT", "09:00", "2026-10-18")], now)).toMatchObject([

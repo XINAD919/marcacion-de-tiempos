@@ -67,8 +67,17 @@ test("corrige una salida olvidada de punta a punta", async ({ page }) => {
 
   await fila.getByRole("button", { name: "Registrar salida" }).click();
   const dialogo = page.getByRole("dialog");
-  await dialogo.getByLabel("Hora de salida", { exact: true }).fill("13:00");
+  const rango = "Puede ser entre las 7:01 a. m. y las 11:59 p. m., el mismo día de la entrada.";
+  await expect(dialogo.getByText(rango)).toBeVisible();
+
+  // Una hora de la madrugada cae antes de la entrada ese mismo día: el rango sigue a la vista junto al error.
+  await dialogo.getByLabel("Hora de salida", { exact: true }).fill("02:00");
   await dialogo.getByLabel("Motivo").fill("Olvidó marcar");
+  await dialogo.getByRole("button", { name: "Registrar salida" }).click();
+  await expect(dialogo.getByText("La salida debe quedar después de la entrada y antes de la siguiente marcación.")).toBeVisible();
+  await expect(dialogo.getByText(rango)).toBeVisible();
+
+  await dialogo.getByLabel("Hora de salida", { exact: true }).fill("13:00");
   await dialogo.getByRole("button", { name: "Registrar salida" }).click();
   await expect(dialogo).toBeHidden();
 

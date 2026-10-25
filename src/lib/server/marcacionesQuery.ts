@@ -5,7 +5,7 @@ import {
 } from "@/lib/marcaciones/dias";
 import { type Novedad, horaFinEfectiva, novedadesDe } from "@/lib/marcaciones/novedades";
 import { reglasPara } from "@/lib/configRules";
-import { addDays, dateOnlyToLocal, startOfDay } from "@/lib/reportes/dates";
+import { addDays, dateOnlyToLocal, isSameDay, startOfDay } from "@/lib/reportes/dates";
 import { type ReporteRow, buildReporteRow } from "@/lib/reportes/rows";
 import { getConfig } from "./config";
 import { MARCACION_VALIDA } from "./marcacionValida";
@@ -217,6 +217,23 @@ export async function listPendientes(
   });
   const porId = new Map(filas.map((f) => [f.id, f]));
 
+  // La marca que sigue a cada entrada sin salida ese mismo día limita hasta qué hora puede ir la salida.
+  const entradas = filas.filter((f) => f.tipo === "IN");
+  const despues = entradas.length === 0 ? [] : await prisma.attendanceLog.findMany({
+    where: {
+      ...MARCACION_VALIDA,
+      userId: { in: [...new Set(entradas.map((f) => f.user.id))] },
+      marcadoEn: {
+        gt: new Date(Math.min(...entradas.map((f) => f.marcadoEn.getTime()))),
+        lt: addDays(startOfDay(new Date(Math.max(...entradas.map((f) => f.marcadoEn.getTime())))), 1),
+      },
+    },
+    select: { userId: true, marcadoEn: true },
+    orderBy: { marcadoEn: "asc" },
+  });
+  const siguienteDe = (f: (typeof filas)[number]) =>
+    despues.find((d) => d.userId === f.user.id && d.marcadoEn > f.marcadoEn && isSameDay(d.marcadoEn, f.marcadoEn))?.marcadoEn ?? null;
+
   const rows: Pendiente[] = [];
   for (const { id } of ids) {
     const f = porId.get(id);
@@ -225,7 +242,7 @@ export async function listPendientes(
     const marca: Marca = { id: f.id, tipo: f.tipo, marcadoEn: f.marcadoEn };
     const sinSalida = f.tipo === "IN";
     rows.push({
-      inconsistencia: sinSalida ? { tipo: "sin-salida", marca } : { tipo: "sin-entrada", marca },
+      inconsistencia: sinSalida ? { tipo: "sin-salida", marca, siguiente: siguienteDe(f) } : { tipo: "sin-entrada", marca },
       user,
       horaSugerida: sinSalida ? horaSugerida(f.marcadoEn, user.horaFin, sede?.horaCierre ?? null) : null,
     });

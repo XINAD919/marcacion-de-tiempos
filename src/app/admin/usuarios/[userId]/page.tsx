@@ -6,7 +6,7 @@ import { ProgressBar } from "@/components/admin/progress-bar";
 import { ProgressRing } from "@/components/admin/progress-ring";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { horaSugerida } from "@/lib/marcaciones/correcciones";
+import { horaSugerida, rangoSalida } from "@/lib/marcaciones/correcciones";
 import type { Novedad } from "@/lib/marcaciones/novedades";
 import { formatDayShort, formatTime, startOfDay, toDayParam } from "@/lib/reportes/dates";
 import { msToHours } from "@/lib/reportes/progress";
@@ -72,7 +72,8 @@ export default async function PerfilPage({ params, searchParams }: PageProps<"/a
   const { userId } = await params;
   const { page: pageParam } = await searchParams;
   const page = Number(Array.isArray(pageParam) ? pageParam[0] : pageParam) || 1;
-  const perfil = await getPerfil(userId, page);
+  const now = new Date();
+  const perfil = await getPerfil(userId, page, now);
   if (!perfil) notFound();
 
   const { user, avance, jornadaAbierta, inconsistencias, sugerencia, dias } = perfil;
@@ -115,6 +116,7 @@ export default async function PerfilPage({ params, searchParams }: PageProps<"/a
               entradaHora={formatTime(jornadaAbierta.marcadoEn)}
               sugerida={null}
               temprana
+              rango={rangoSalida(jornadaAbierta.marcadoEn, null, now)}
               trigger="Registrar salida temprana"
               triggerStyle="primario"
             />
@@ -170,6 +172,7 @@ export default async function PerfilPage({ params, searchParams }: PageProps<"/a
                         entradaHora={hora}
                         sugerida={horaSugerida(inc.marca.marcadoEn, sugerencia.horaFin, null)}
                         temprana={false}
+                        rango={rangoSalida(inc.marca.marcadoEn, inc.siguiente, now)}
                         trigger="Registrar salida"
                       />
                     ) : (

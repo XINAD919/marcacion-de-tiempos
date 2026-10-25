@@ -35,3 +35,20 @@ export function horaSugerida(dia: Date, horaFin: string | null, horaCierre: stri
   }
   return null;
 }
+
+const MINUTO = 60_000;
+const hhmmDe = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+
+/**
+ * Primer y último minuto en que se puede registrar la salida de una entrada,
+ * con las mismas reglas que `registrarSalida`: después de la entrada, antes de
+ * la siguiente marcación, el mismo día y no en el futuro. Null si no queda ninguno.
+ */
+export function rangoSalida(entrada: Date, siguiente: Date | null, now: Date): { desde: string; hasta: string } | null {
+  const desde = Math.floor(entrada.getTime() / MINUTO) * MINUTO + MINUTO;
+  const finDelDia = new Date(entrada.getFullYear(), entrada.getMonth(), entrada.getDate(), 23, 59).getTime();
+  const topes = [finDelDia, Math.floor(now.getTime() / MINUTO) * MINUTO];
+  if (siguiente) topes.push(Math.floor((siguiente.getTime() - 1) / MINUTO) * MINUTO);
+  const hasta = Math.min(...topes);
+  return desde <= hasta ? { desde: hhmmDe(new Date(desde)), hasta: hhmmDe(new Date(hasta)) } : null;
+}

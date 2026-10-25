@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { TimePicker } from "@/components/ui/time-picker";
+import { formatHora } from "@/lib/client/horaPicker";
 import { DialogField, type TriggerStyle, triggerRender, useCatalogoForm } from "../instituciones-y-sedes/catalogo-ui";
 import {
   anularAction,
@@ -125,9 +126,21 @@ function ahoraHHmm(): string {
 }
 
 /** Hora del día; el valor inicial se calcula al abrir el diálogo (no al cargar la página). */
-function HoraField({ inicial, label, error }: { inicial: () => string; label: string; error?: string }) {
+function HoraField({
+  inicial,
+  label,
+  error,
+  rango,
+}: {
+  inicial: () => string;
+  label: string;
+  error?: string;
+  /** Horas que acepta el servidor; se muestran siempre, también junto al error. */
+  rango?: string;
+}) {
   const id = useId();
   const [valor] = useState(inicial);
+  const describedBy = [rango && `${id}-rango`, error && `${id}-error`].filter(Boolean).join(" ");
   return (
     <DialogField id={id} label={label} error={error}>
       <TimePicker
@@ -136,10 +149,21 @@ function HoraField({ inicial, label, error }: { inicial: () => string; label: st
         aria-label={label}
         defaultValue={valor}
         invalid={Boolean(error)}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-describedby={describedBy || undefined}
       />
+      {rango && (
+        <p id={`${id}-rango`} className="text-[12.5px] leading-[1.45] text-muted-foreground tabular-nums">
+          {rango}
+        </p>
+      )}
     </DialogField>
   );
+}
+
+/** «Puede ser entre las 11:37 p. m. y las 11:59 p. m.», o por qué no queda ninguna. */
+function textoRango(rango: { desde: string; hasta: string } | null): string {
+  if (!rango) return "Ya no queda ninguna hora posible ese día: corrige o anula la entrada.";
+  return `Puede ser entre las ${formatHora(rango.desde)} y las ${formatHora(rango.hasta)}, el mismo día de la entrada.`;
 }
 
 export function RegistrarSalidaDialog({
@@ -147,8 +171,16 @@ export function RegistrarSalidaDialog({
   entradaHora,
   sugerida,
   temprana,
+  rango,
   ...trigger
-}: TriggerProps & { entradaId: string; entradaHora: string; sugerida: string | null; temprana: boolean }) {
+}: TriggerProps & {
+  entradaId: string;
+  entradaHora: string;
+  sugerida: string | null;
+  temprana: boolean;
+  /** Primer y último minuto válidos para la salida (`rangoSalida`). */
+  rango: { desde: string; hasta: string } | null;
+}) {
   const title = temprana ? "Registrar salida temprana" : "Registrar salida";
   return (
     <CorreccionDialog
@@ -169,6 +201,7 @@ export function RegistrarSalidaDialog({
           label="Hora de salida"
           inicial={() => (temprana ? ahoraHHmm() : (sugerida ?? ""))}
           error={errors.hora}
+          rango={textoRango(rango)}
         />
       )}
     />

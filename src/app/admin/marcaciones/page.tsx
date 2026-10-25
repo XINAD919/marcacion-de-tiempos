@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { rangoSalida } from "@/lib/marcaciones/correcciones";
 import { PageHeader } from "@/components/admin/page-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -139,7 +140,7 @@ export default async function MarcacionesPage({ searchParams }: PageProps<"/admi
               </TableHeader>
               <TableBody>
                 {pendientes.map((p) => (
-                  <FilaPendiente key={p.inconsistencia.marca.id} pendiente={p} />
+                  <FilaPendiente key={p.inconsistencia.marca.id} pendiente={p} now={now} />
                 ))}
               </TableBody>
             </Table>
@@ -241,7 +242,7 @@ export default async function MarcacionesPage({ searchParams }: PageProps<"/admi
   );
 }
 
-function FilaPendiente({ pendiente }: { pendiente: Pendiente }) {
+function FilaPendiente({ pendiente, now }: { pendiente: Pendiente; now: Date }) {
   const { inconsistencia: inc, user, horaSugerida } = pendiente;
   const hora = formatTime(inc.marca.marcadoEn);
   const horario = user.horaInicio && user.horaFin ? `${user.horaInicio}–${user.horaFin}` : "—";
@@ -264,6 +265,7 @@ function FilaPendiente({ pendiente }: { pendiente: Pendiente }) {
             entradaHora={hora}
             sugerida={horaSugerida}
             temprana={false}
+            rango={inc.tipo === "sin-salida" ? rangoSalida(inc.marca.marcadoEn, inc.siguiente, now) : null}
             trigger="Registrar salida"
           />
         ) : (

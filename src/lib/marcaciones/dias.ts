@@ -6,7 +6,8 @@ export interface Marca extends AttendanceMark {
 }
 
 export type Inconsistencia =
-  | { tipo: "sin-salida"; marca: Marca } // IN de un día anterior a hoy sin OUT a continuación ese día
+  // IN de un día anterior a hoy sin OUT a continuación ese día; `siguiente` limita su salida.
+  | { tipo: "sin-salida"; marca: Marca; siguiente: Date | null }
   | { tipo: "sin-entrada"; marca: Marca }; // OUT sin IN inmediatamente antes ese día (también hoy)
 
 const byTime = (a: AttendanceMark, b: AttendanceMark) => a.marcadoEn.getTime() - b.marcadoEn.getTime();
@@ -33,7 +34,9 @@ export function findInconsistencias(marcas: Marca[], now: Date): Inconsistencia[
     dia.forEach((marca, i) => {
       if (marca.tipo === "IN") {
         const esPasado = startOfDay(marca.marcadoEn).getTime() < hoy;
-        if (esPasado && dia[i + 1]?.tipo !== "OUT") result.push({ tipo: "sin-salida", marca });
+        if (esPasado && dia[i + 1]?.tipo !== "OUT") {
+          result.push({ tipo: "sin-salida", marca, siguiente: dia[i + 1]?.marcadoEn ?? null });
+        }
       } else if (marca.tipo === "OUT" && dia[i - 1]?.tipo !== "IN") {
         result.push({ tipo: "sin-entrada", marca });
       }
