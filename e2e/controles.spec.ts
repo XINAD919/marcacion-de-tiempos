@@ -102,3 +102,51 @@ test("los filtros aplicados se ven como chips y se quitan todos juntos", async (
   await expect(page).not.toHaveURL(/estado=/);
   await expect(page.getByText("Filtrando por")).toHaveCount(0);
 });
+
+test("el rango de fechas aplica atajos o días sueltos y vuelve a «sin fechas»", async ({ page }) => {
+  await entrar(page);
+  await page.goto("/admin/reportes/constancias/lote");
+  const periodo = page.getByRole("button", { name: "Período" });
+  await expect(periodo).toContainText("Desde el inicio de cada persona");
+  // «Aplicar» envía un formulario GET común: la página se recarga y un clic antes de hidratar se pierde.
+  const abrir = () =>
+    expect(async () => {
+      await periodo.click();
+      await expect(page.getByRole("dialog", { name: "Período" })).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 15000 });
+
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const now = new Date();
+  const inicioMesPasado = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const finMesPasado = new Date(now.getFullYear(), now.getMonth(), 0);
+  const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  const mes = `${MESES[inicioMesPasado.getMonth()]} ${inicioMesPasado.getFullYear()}`;
+
+  // Atajo + Aplicar envía el formulario con desde/hasta.
+  await abrir();
+  await page.getByRole("button", { name: "Mes pasado" }).click();
+  await page.getByRole("button", { name: "Aplicar" }).click();
+  await expect(page).toHaveURL(new RegExp(`desde=${iso(inicioMesPasado)}&hasta=${iso(finMesPasado)}`));
+  // La URL cambia antes de que llegue la página nueva: se espera a que el período se vea aplicado.
+  await expect(periodo).toContainText(`1 – ${finMesPasado.getDate()} ${mes}`);
+
+  // Cancelar no cambia nada.
+  await abrir();
+  await page.getByRole("button", { name: "Hoy", exact: true }).click();
+  await page.getByRole("button", { name: "Cancelar" }).click();
+  await expect(page).toHaveURL(new RegExp(`desde=${iso(inicioMesPasado)}&hasta=${iso(finMesPasado)}`));
+
+  // Un solo día cuenta como rango de un día.
+  await abrir();
+  await page.getByRole("button", { name: /, 15 de / }).first().click();
+  await page.getByRole("button", { name: "Aplicar" }).click();
+  await expect(page).toHaveURL(new RegExp(`desde=${iso(inicioMesPasado).slice(0, 8)}15&hasta=${iso(inicioMesPasado).slice(0, 8)}15`));
+  await expect(periodo).toContainText(`15 ${mes}`);
+
+  // «Desde el inicio de cada persona» quita las fechas.
+  await abrir();
+  await page.getByRole("button", { name: "Desde el inicio de cada persona" }).click();
+  await expect(page).toHaveURL(/desde=&hasta=$/);
+  await expect(periodo).toContainText("Desde el inicio de cada persona");
+});

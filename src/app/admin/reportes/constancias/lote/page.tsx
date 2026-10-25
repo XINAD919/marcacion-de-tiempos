@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
+import { DateRangePicker } from "@/components/ui/date-picker";
 import { etiquetaOpcion } from "@/lib/catalogo/nombres";
 import {
   CONSTANCIAS_PATH, constanciasHref, parseConstanciaFilters,
@@ -48,15 +49,17 @@ export default async function ConstanciasLotePage({ searchParams }: PageProps<"/
           {(["q", "tipo", "institucion", "sede"] as const).map((key) =>
             filters[key] !== undefined ? <input key={key} type="hidden" name={key} value={String(filters[key])} /> : null
           )}
-          <label className="flex flex-col gap-1 text-[13px] font-semibold text-navy">
-            Desde
-            <input type="date" name="desde" defaultValue={desde} className="h-9 rounded-md border-[1.5px] border-input bg-white px-3 text-sm font-normal tabular-nums" />
-          </label>
-          <label className="flex flex-col gap-1 text-[13px] font-semibold text-navy">
-            Hasta
-            <input type="date" name="hasta" defaultValue={hasta} className="h-9 rounded-md border-[1.5px] border-input bg-white px-3 text-sm font-normal tabular-nums" />
-          </label>
-          <button type="submit" className={buttonVariants({ variant: "outline" })}>Actualizar período</button>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[13px] font-semibold text-navy">Período</span>
+            <DateRangePicker
+              key={`${desde ?? ""}_${hasta ?? ""}`}
+              aria-label="Período"
+              names={{ desde: "desde", hasta: "hasta" }}
+              defaultValue={{ desde: desde ?? "", hasta: hasta ?? "" }}
+              sinFechas="Desde el inicio de cada persona"
+              submitOnApply
+            />
+          </div>
           <div className="ml-auto flex gap-2.5">
             <Link href={volver} className={buttonVariants({ variant: "outline" })}>Volver</Link>
             {lote.estado === "ok" && lote.constancias.length > 0 && <PrintButton />}

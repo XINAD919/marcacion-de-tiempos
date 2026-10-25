@@ -25,7 +25,7 @@ Anti-goals: no change to server actions, query params or stored formats; kiosk u
 | T3 | S4 TimePicker + pure time helpers (unit-tested) + all time fields | inline | done (RED: module missing → GREEN 11/11; e2e 4/4) | 74e7617 |
 | T4 | S3 DatePicker / DateRangePicker + presets helpers + dependency + usuario form fechaInicio | inline, own commit (Risk item 5) | done (RED: module missing → GREEN 9/9) | see T4 commit |
 | T5 | AGENTS.md patterns + e2e `controles.spec.ts` (no data writes) | inline | done | see T5 commit |
-| T6 | S3 DateRangePicker on the constancia period (`desde`/`hasta`, `submitOnApply`, `inicio`) | inline | pending: waits for the other session's constancias-en-lote commit (same page) | |
+| T6 | S3 DateRangePicker on the constancia period, individual and lote (`desde`/`hasta`, `submitOnApply`, `inicio`, `sinFechas`) | inline | done (e2e range test closes R3-003) | see T6 commit |
 
 ## Log
 
@@ -39,3 +39,5 @@ L7 (2026-10-24, user chose «Worktree para mí»): main tree went back to `featu
 L8 Bug caught by the new e2e (T4): typing the minute did nothing because React events from the picker's portal bubble to the user form's `onChange`, which re-read the controlled hidden inputs from the DOM one render late and overwrote the new value. Fix: the form only re-reads `horasRequeridas` (the one uncontrolled field). Introduced in T3 (74e7617), fixed in the T4 commit.
 L9 Closing checks (worktree): `pnpm test` 61 files / 508 tests (488 baseline + 20 new); `tsc` clean; `pnpm lint` 0 errors (1 pre-existing warning in cumplimiento/page.tsx from 6884f89); `pnpm build` OK; Playwright 13/13. Screenshots checked at 1366×768: filters + chips (light and dark), Select, TimePicker, DatePicker.
 L10 Native review of T4–T5 (lenses risk + reliability, lineage review-4102301c67a98018): approved and acknowledged. Advisories: R3-001 hold-to-repeat e2e depended on a fixed 900 ms wait → now `expect.poll`; R3-002 clicking the selected day did nothing → now confirms and closes (e2e added); R3-003 DateRangePicker has no browser test yet → covered by T6 when the constancia uses it.
+L11 (2026-10-24, user): «si borremoslo y hagamos el T6». Worktree removed after merging into `feature/reportes-adicionales` (branch kept, merged). T6 on that branch: both constancia pages use DateRangePicker; «Actualizar período» buttons removed (Aplicar submits). Lote: empty range means «desde el inicio de cada persona» → new `sinFechas` option. Range calendar hides outside days (they duplicated the range across both grids). e2e note: the GET form reloads the page, so tests retry opening until hydrated.
+L12 Checks: `pnpm test` 522/522; `tsc` and lint clean; Playwright 14/15 — the failure is envio-carnets refusing to run against the user's dev server without MAIL_TRANSPORT=json (environmental guard; it passed on its own server earlier).

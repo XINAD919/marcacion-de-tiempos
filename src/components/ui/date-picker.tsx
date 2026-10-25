@@ -140,6 +140,11 @@ export interface DateRangePickerProps {
   inicio?: string
   /** Al aplicar, envía el formulario que lo contiene (filtros por GET). */
   submitOnApply?: boolean
+  /**
+   * Cuando el rango vacío significa algo (p. ej. «desde el inicio de cada
+   * persona»): su texto, que también se ofrece como atajo para volver a él.
+   */
+  sinFechas?: string
   placeholder?: string
   "aria-label"?: string
   className?: string
@@ -156,7 +161,8 @@ function DateRangePicker({
   onValueChange,
   inicio,
   submitOnApply,
-  placeholder = "Elige las fechas",
+  sinFechas,
+  placeholder = sinFechas ?? "Elige las fechas",
   className,
   ...aria
 }: DateRangePickerProps) {
@@ -182,9 +188,9 @@ function DateRangePicker({
   }
   const presetActivo = presets.find((p) => p.desde === borradorIso.desde && p.hasta === borradorIso.hasta)
 
-  const aplicar = () => {
+  const aplicar = (vacio = false) => {
     // Un solo día elegido cuenta como rango de un día.
-    const next = { desde: borradorIso.desde, hasta: borradorIso.hasta || borradorIso.desde }
+    const next = vacio ? { desde: "", hasta: "" } : { desde: borradorIso.desde, hasta: borradorIso.hasta || borradorIso.desde }
     flushSync(() => {
       setValue(next)
       setOpen(false)
@@ -236,10 +242,22 @@ function DateRangePicker({
                     </button>
                   </li>
                 ))}
+                {sinFechas && (
+                  <li>
+                    <button
+                      type="button"
+                      aria-pressed={!value.desde && !borrador}
+                      onClick={() => aplicar(true)}
+                      className="w-full rounded-md px-2.5 py-2 text-left text-sm hover:bg-bone-2 aria-pressed:bg-bone-2 aria-pressed:font-semibold"
+                    >
+                      {sinFechas}
+                    </button>
+                  </li>
+                )}
                 <li>
                   <button
                     type="button"
-                    aria-pressed={!presetActivo}
+                    aria-pressed={!presetActivo && Boolean(borrador)}
                     onClick={() => setBorrador(undefined)}
                     className="w-full rounded-md px-2.5 py-2 text-left text-sm hover:bg-bone-2 aria-pressed:bg-bone-2 aria-pressed:font-semibold"
                   >
@@ -250,6 +268,8 @@ function DateRangePicker({
               <Calendar
                 mode="range"
                 numberOfMonths={2}
+                // Con dos meses, los días de relleno repetirían el rango en ambas grillas.
+                showOutsideDays={false}
                 resetOnSelect
                 selected={borrador}
                 onSelect={setBorrador}
@@ -268,7 +288,7 @@ function DateRangePicker({
                 <button
                   type="button"
                   disabled={!borradorIso.desde}
-                  onClick={aplicar}
+                  onClick={() => aplicar()}
                   className="h-9 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-brand-red-ink disabled:bg-navy/15 disabled:text-navy/45"
                 >
                   Aplicar
