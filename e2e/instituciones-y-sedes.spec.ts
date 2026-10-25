@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { expect, test } from "@playwright/test";
+import { elegir } from "./helpers/controles";
 
 process.loadEnvFile(".env");
 
@@ -31,7 +32,7 @@ test("instituciones y sedes de punta a punta", async ({ page }) => {
   await page.getByRole("button", { name: "+ Agregar sede" }).click();
   await page.locator("#sede-nombre").fill(SEDE);
   await page.locator("#sede-apertura").fill("07:00");
-  await page.getByLabel("Hora de cierre").fill("17:00");
+  await page.getByLabel("Hora de cierre", { exact: true }).fill("17:00");
   await page.getByRole("button", { name: "Guardar" }).click();
   await expect(page.getByRole("heading", { name: SEDE })).toBeVisible();
 
@@ -56,15 +57,16 @@ test("instituciones y sedes de punta a punta", async ({ page }) => {
   await page.locator("#institucionId").fill(SUFIJO);
   await page.getByRole("option", { name: INSTITUCION }).click();
   await expect(page.locator("#horasRequeridas")).toHaveValue("240");
-  await page.locator("#sedeId").selectOption({ label: SEDE });
-  await expect(page.locator("#horaInicio")).toHaveValue("07:00");
-  await expect(page.locator("#horaFin")).toHaveValue("17:00");
+  await elegir(page, page.locator("#sedeId"), SEDE);
+  await expect(page.locator('input[name="horaInicio"]')).toHaveValue("07:00");
+  await expect(page.locator("#horaInicio")).toHaveValue("7:00 a. m.");
+  await expect(page.locator('input[name="horaFin"]')).toHaveValue("17:00");
   await page.locator("#fechaInicio").fill("2026-08-01");
   await page.getByRole("button", { name: "Guardar", exact: true }).click();
   await page.waitForURL(/\/admin\/usuarios$/);
 
   // 2a: filtrar por sede.
-  await page.locator('select[aria-label="Sede"]').selectOption({ label: SEDE });
+  await elegir(page, page.getByRole("combobox", { name: "Sede" }), SEDE);
   await expect(page.getByRole("link", { name: `Quitar filtro Sede: ${SEDE}` })).toBeVisible();
   const fila = page.getByRole("row", { name: new RegExp(`Practicante ${SUFIJO}`) });
   await expect(fila).toContainText(INSTITUCION);

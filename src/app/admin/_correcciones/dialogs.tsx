@@ -12,6 +12,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { TimePicker } from "@/components/ui/time-picker";
 import { DialogField, type TriggerStyle, triggerRender, useCatalogoForm } from "../instituciones-y-sedes/catalogo-ui";
 import {
   anularAction,
@@ -129,13 +130,13 @@ function HoraField({ inicial, label, error }: { inicial: () => string; label: st
   const [valor] = useState(inicial);
   return (
     <DialogField id={id} label={label} error={error}>
-      <Input
+      <TimePicker
         id={id}
         name="hora"
-        type="time"
+        aria-label={label}
         defaultValue={valor}
-        className="tabular-nums"
-        {...(error ? { "aria-invalid": true, "aria-describedby": `${id}-error` } : {})}
+        invalid={Boolean(error)}
+        aria-describedby={error ? `${id}-error` : undefined}
       />
     </DialogField>
   );

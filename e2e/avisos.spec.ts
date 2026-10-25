@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { expect, test } from "@playwright/test";
+import { elegir } from "./helpers/controles";
 
 process.loadEnvFile(".env");
 
@@ -58,14 +59,14 @@ test("los avisos confirman el éxito y señalan los campos con error", async ({ 
   await page.getByRole("button", { name: "+ Agregar sede" }).click();
   await page.locator("#sede-nombre").fill(SEDE);
   await page.locator("#sede-apertura").fill("07:00");
-  await page.getByLabel("Hora de cierre").fill("17:00");
+  await page.getByLabel("Hora de cierre", { exact: true }).fill("17:00");
   await page.getByRole("button", { name: "Guardar" }).click();
   await expect(page.getByText("Sede guardada", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "+ Agregar sede" }).click();
   await page.locator("#sede-nombre").fill(SEDE.toLowerCase());
   await page.locator("#sede-apertura").fill("07:00");
-  await page.getByLabel("Hora de cierre").fill("17:00");
+  await page.getByLabel("Hora de cierre", { exact: true }).fill("17:00");
   await page.getByRole("button", { name: "Guardar" }).click();
   await expect(page.getByText("Revisa los campos marcados", { exact: true })).toBeVisible();
 
@@ -78,7 +79,7 @@ test("los avisos confirman el éxito y señalan los campos con error", async ({ 
   await page.locator("#cedula").fill(CEDULA);
   await page.locator("#institucionId").fill(SUFIJO);
   await page.getByRole("option", { name: INSTITUCION }).click();
-  await page.locator("#sedeId").selectOption({ label: SEDE });
+  await elegir(page, page.locator("#sedeId"), SEDE);
   await page.locator("#fechaInicio").fill("2026-08-01");
   await page.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect(page.getByText("Usuario guardado", { exact: true })).toBeVisible();

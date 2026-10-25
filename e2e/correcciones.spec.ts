@@ -67,7 +67,7 @@ test("corrige una salida olvidada de punta a punta", async ({ page }) => {
 
   await fila.getByRole("button", { name: "Registrar salida" }).click();
   const dialogo = page.getByRole("dialog");
-  await dialogo.getByLabel("Hora de salida").fill("13:00");
+  await dialogo.getByLabel("Hora de salida", { exact: true }).fill("13:00");
   await dialogo.getByLabel("Motivo").fill("Olvidó marcar");
   await dialogo.getByRole("button", { name: "Registrar salida" }).click();
   await expect(dialogo).toBeHidden();
