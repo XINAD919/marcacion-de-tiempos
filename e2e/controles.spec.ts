@@ -42,10 +42,8 @@ test("el selector de hora sube de 1 en 1, acepta lo escrito y envía HH:mm", asy
   // Mantener presionado sigue avanzando.
   await page.getByRole("button", { name: "Subir minuto" }).hover();
   await page.mouse.down();
-  await page.waitForTimeout(900);
+  await expect.poll(async () => Number((await enviado.inputValue()).split(":")[1]), { timeout: 5000 }).toBeGreaterThan(3);
   await page.mouse.up();
-  const [, minuto] = (await enviado.inputValue()).split(":");
-  expect(Number(minuto)).toBeGreaterThan(3);
 
   await page.getByRole("button", { name: "Listo" }).click();
   await campo.fill("8:07");
@@ -74,6 +72,12 @@ test("la fecha se escribe o se elige en el calendario", async ({ page }) => {
   await expect(page.getByText("Octubre 2026")).toBeVisible();
   await page.getByRole("button", { name: /12 de octubre/ }).click();
   await expect(enviado).toHaveValue("2026-10-12");
+
+  // Volver a tocar el día elegido lo deja igual y cierra el calendario.
+  await page.getByRole("button", { name: "Abrir calendario" }).click();
+  await page.getByRole("button", { name: /12 de octubre/ }).click();
+  await expect(enviado).toHaveValue("2026-10-12");
+  await expect(page.getByText("Octubre 2026")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Abrir calendario" }).click();
   await page.getByRole("button", { name: "Hoy", exact: true }).click();

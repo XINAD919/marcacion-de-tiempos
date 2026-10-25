@@ -111,7 +111,8 @@ function DatePicker({
               mode="single"
               selected={selected}
               defaultMonth={selected}
-              onSelect={(date) => date && elegir(toDayParam(date))}
+              // Volver a tocar el día elegido llega como undefined: se confirma, no se borra.
+              onSelect={(date) => (date ? elegir(toDayParam(date)) : setOpen(false))}
               autoFocus
             />
             <div className="mt-2.5 flex justify-between border-t border-border pt-2.5">
