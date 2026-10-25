@@ -51,6 +51,14 @@ describe("Reportes en el menú", () => {
     expect(asistencia && isNavItemActive(asistencia, "/admin/reportes/cumplimiento")).toBe(false);
   });
 
+  it("Consolidado y Constancias tienen ítem propio; una constancia individual marca Constancias", () => {
+    const consolidado = items.find((i) => i.id === "reportes-consolidado");
+    const constancias = items.find((i) => i.id === "reportes-constancias");
+    expect(consolidado?.href).toBe("/admin/reportes/consolidado");
+    expect(constancias && isNavItemActive(constancias, "/admin/reportes/constancias/abc")).toBe(true);
+    expect(asistencia && isNavItemActive(asistencia, "/admin/reportes/constancias/abc")).toBe(false);
+  });
+
   it("Cumplimiento está activo en su ruta y no en Asistencia", () => {
     expect(cumplimiento && isNavItemActive(cumplimiento, "/admin/reportes/cumplimiento")).toBe(true);
     expect(cumplimiento && isNavItemActive(cumplimiento, "/admin/reportes")).toBe(false);

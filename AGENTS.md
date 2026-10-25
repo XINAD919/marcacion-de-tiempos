@@ -87,7 +87,8 @@ reconocimiento facial falla.
 │  Next.js (App Router)                                      │
 │    ├── /marcacion   (kiosko: cámara + matching facial)     │
 │    ├── /admin       (CRUD usuarios, importar Excel)        │
-│    ├── /reportes    (tabla + export Excel)                 │
+│    ├── /admin/reportes (asistencia, cumplimiento,          │
+│    │                    consolidado, constancias)          │
 │    └── /api/*       (route handlers)                        │
 │         │                                                  │
 │         ▼                                                  │
@@ -370,7 +371,13 @@ Escala por contexto:
 - [ ] Estado de los kioskos en las tarjetas de sede (4f): requiere el identificador por kiosko
 - [ ] Fusionar instituciones o sedes duplicadas (reasignar sus usuarios) cuando haya datos reales
 - [ ] Días de atención de la sede (la maqueta muestra L–V / L–S)
-- [ ] Reportes por institución y sede (módulo 3)
+- [x] Reportes por institución y sede (módulo 3): `/admin/reportes/consolidado`, con las horas
+      calculadas igual que Cumplimiento (`getConsolidado` reutiliza `load` de `reporteService`)
+- [x] Constancia de horas por persona (`/admin/reportes/constancias`): página imprimible
+      («Guardar como PDF» del navegador, sin librería de PDF) + Excel del detalle diario
+- [ ] Constancias en lote por institución (imprimir todas de una vez)
+- [ ] Auditoría de correcciones: falta decidir si se deduce la acción o se agregan columnas
+      (`attendance_logs` no guarda qué acción hizo la corrección ni cuándo se registró)
 - [ ] "Cierre automático sin salida" (4g): hoy una entrada sin salida queda pendiente y no suma
 - [x] Brandear la app con el tema de shadcn/ui (tokens cableados en `globals.css`)
 - [x] QR del carnet como respaldo en el kiosko (maqueta 1e): carnet virtual por correo, leído
