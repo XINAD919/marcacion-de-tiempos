@@ -14,6 +14,8 @@ import { PAGE_SIZE, type UsuarioFilters, whereFor } from "./usuarioService";
 import type { AttendanceMark, WorkedTimeOptions } from "./workedTime";
 
 type Scope = Pick<UsuarioFilters, "q" | "tipo" | "institucion" | "sede">;
+/** Cumplimiento filtra además por estado de la persona (Asistencia tiene su propio `estado`, que no es este). */
+type CumplimientoScope = Scope & Pick<UsuarioFilters, "estado">;
 
 interface Loaded {
   users: ReporteUser[];
@@ -30,8 +32,8 @@ function omitCatalogIds<T extends { institucionId: unknown; sedeId: unknown }>(u
   return rest;
 }
 
-async function load(scope: Scope, soloActivos = false): Promise<Loaded> {
-  const where = whereFor({ q: scope.q, tipo: scope.tipo, institucion: scope.institucion, sede: scope.sede, estado: soloActivos ? "activo" : undefined });
+async function load(scope: Scope, estado?: UsuarioFilters["estado"]): Promise<Loaded> {
+  const where = whereFor({ q: scope.q, tipo: scope.tipo, institucion: scope.institucion, sede: scope.sede, estado });
 
   const [config, users, logs] = await Promise.all([
     getConfig(),
@@ -81,8 +83,8 @@ function paginate<T>(rows: T[], requested: number | undefined) {
   return { rows: rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), page, pages };
 }
 
-async function cumplimientoRows(scope: Scope): Promise<ReporteRow[]> {
-  const { users, marksByUser, worked } = await load(scope);
+async function cumplimientoRows(scope: CumplimientoScope): Promise<ReporteRow[]> {
+  const { users, marksByUser, worked } = await load(scope, scope.estado);
   return users.map((user) => buildReporteRow(user, marksByUser.get(user.id) ?? [], worked));
 }
 
@@ -92,7 +94,7 @@ export async function getCumplimiento(filters: CumplimientoFilters) {
   return { total: all.length, enRiesgo: enRiesgo.length, anillos, ...paginate(resto, filters.page), restoTotal: resto.length };
 }
 
-export async function listCumplimientoForExport(scope: Scope): Promise<ReporteRow[]> {
+export async function listCumplimientoForExport(scope: CumplimientoScope): Promise<ReporteRow[]> {
   return sortByNombre(await cumplimientoRows(scope));
 }
 
@@ -118,7 +120,7 @@ export async function listAsistenciaForExport(filters: AsistenciaFilters, now: D
 async function consolidadoMembers(filters: ConsolidadoFilters): Promise<ConsolidadoMember[]> {
   const { users, catalogIds, marksByUser, worked } = await load(
     { tipo: filters.tipoInstitucion, institucion: filters.institucion, sede: filters.sede },
-    filters.estado === "activos"
+    filters.estado === "activos" ? "activo" : undefined
   );
   return users.map((user) => {
     const row = buildReporteRow(user, marksByUser.get(user.id) ?? [], worked);

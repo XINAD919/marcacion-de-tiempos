@@ -17,7 +17,7 @@ import { getCumplimiento } from "@/lib/server/reporteService";
 import { etiquetaOpcion } from "@/lib/catalogo/nombres";
 import { listCatalogo } from "@/lib/server/catalogoService";
 import { PAGE_SIZE } from "@/lib/server/usuarioService";
-import { TIPO_OPCIONES } from "@/lib/usuarios/filters";
+import { ESTADO_OPCIONES, TIPO_OPCIONES } from "@/lib/usuarios/filters";
 import { formatCedula } from "@/lib/usuarios/userInput";
 import { FiltersBar } from "../filters-bar";
 import { Pagination } from "../pagination";
@@ -39,7 +39,7 @@ export default async function CumplimientoPage({ searchParams }: PageProps<"/adm
 
   const from = restoTotal === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const to = Math.min(page * PAGE_SIZE, restoTotal);
-  const hasFilters = Boolean(filters.q || filters.tipo || filters.institucion || filters.sede);
+  const hasFilters = Boolean(filters.q || filters.tipo || filters.institucion || filters.sede || filters.estado);
 
   return (
     <>
@@ -61,6 +61,7 @@ export default async function CumplimientoPage({ searchParams }: PageProps<"/adm
               { key: "tipo", label: "Tipo", options: TIPO_OPCIONES },
               { key: "institucion", label: "Institución", options: catalogo.instituciones.map((item) => ({ value: String(item.id), label: etiquetaOpcion(item) })) },
               { key: "sede", label: "Sede", options: catalogo.sedes.map((item) => ({ value: String(item.id), label: etiquetaOpcion(item) })) },
+              { key: "estado", label: "Estado", options: [...ESTADO_OPCIONES] },
               { key: "riesgo", label: "Riesgo", options: RIESGO_OPCIONES, offValue: RIESGO_OFF },
             ]}
           />

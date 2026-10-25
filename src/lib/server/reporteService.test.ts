@@ -72,3 +72,17 @@ describe("getCumplimiento (comportamiento previo)", () => {
     expect(page.total).toBe(2);
   });
 });
+
+describe("getCumplimiento con estado", () => {
+  it("estado activo deja fuera a los inactivos, en pantalla y en el Excel", async () => {
+    const page = await getCumplimiento({ institucion: institucionId, estado: "activo", riesgo: "0" });
+    expect(page.total).toBe(1);
+    const rows = await listCumplimientoForExport({ institucion: institucionId, estado: "activo" });
+    expect(rows.map((r) => r.nombre)).toEqual([`${PREFIX} Ana`]);
+  });
+
+  it("estado inactivo muestra solo a los inactivos", async () => {
+    const rows = await listCumplimientoForExport({ institucion: institucionId, estado: "inactivo" });
+    expect(rows.map((r) => r.nombre)).toEqual([`${PREFIX} Beto`]);
+  });
+});

@@ -70,3 +70,15 @@ describe("cumplimientoExportHref", () => {
     expect(existsSync(join(process.cwd(), "src/app", pathname, "route.ts"))).toBe(true);
   });
 });
+
+describe("filtro de estado en Cumplimiento", () => {
+  it("lee el estado de la URL e ignora valores desconocidos", () => {
+    expect(parseCumplimientoFilters({ estado: "activo" }).estado).toBe("activo");
+    expect(parseCumplimientoFilters({ estado: "presente" }).estado).toBeUndefined();
+  });
+
+  it("el enlace y el Excel conservan el estado", () => {
+    expect(cumplimientoHref({ page: 1 }, { sede: 7, estado: "activo" })).toBe("/admin/reportes/cumplimiento?sede=7&estado=activo");
+    expect(cumplimientoExportHref({ sede: 7, estado: "activo", page: 1 })).toBe("/api/reportes/export?sede=7&estado=activo");
+  });
+});

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  cumplimientoHrefDeGrupo,
   buildConsolidado, consolidadoExportRows, consolidadoHref, parseConsolidadoFilters,
   type ConsolidadoMember,
 } from "./consolidado";
@@ -130,5 +131,24 @@ describe("filtros y enlaces", () => {
     const f = parseConsolidadoFilters({});
     expect(consolidadoHref(f, {})).toBe("/admin/reportes/consolidado");
     expect(consolidadoHref(f, { agrupar: "sede", estado: "todos" })).toBe("/admin/reportes/consolidado?agrupar=sede&estado=todos");
+  });
+});
+
+describe("enlace de cada grupo a Cumplimiento", () => {
+  const filters = parseConsolidadoFilters({});
+
+  it("lleva el grupo, «solo activos» y el tipo de institución para que los números coincidan", () => {
+    expect(cumplimientoHrefDeGrupo(7, { ...filters, tipoInstitucion: "colegio" })).toBe(
+      "/admin/reportes/cumplimiento?tipo=colegio&institucion=7&estado=activo"
+    );
+    expect(cumplimientoHrefDeGrupo(3, { ...filters, agrupar: "sede" })).toBe("/admin/reportes/cumplimiento?sede=3&estado=activo");
+  });
+
+  it("con inactivos incluidos no filtra por estado", () => {
+    expect(cumplimientoHrefDeGrupo(7, { ...filters, estado: "todos" })).toBe("/admin/reportes/cumplimiento?institucion=7");
+  });
+
+  it("el grupo «Sin …» no tiene enlace", () => {
+    expect(cumplimientoHrefDeGrupo(null, filters)).toBeNull();
   });
 });

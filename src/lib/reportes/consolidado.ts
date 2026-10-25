@@ -1,4 +1,5 @@
 import { TIPOS_INSTITUCION, type TipoInstitucion } from "@/lib/catalogo/institucion";
+import { cumplimientoHref } from "./filters";
 import { type Params, buildHref, toQuery } from "./href";
 import { type EstadoReporte, msToHours } from "./progress";
 
@@ -146,4 +147,18 @@ export function consolidadoHref(current: ConsolidadoFilters, changes: Partial<Co
 export function consolidadoExportHref(filters: ConsolidadoFilters): string {
   const query = toQuery({ ...filters } as Params, { order: CONSOLIDADO_ORDER, defaults: CONSOLIDADO_DEFAULTS });
   return query ? `${EXPORT_PATH}?${query}` : EXPORT_PATH;
+}
+
+/**
+ * Enlace de un grupo a Cumplimiento con los mismos filtros del consolidado, para que
+ * la lista que se abre sume lo mismo que la fila. El grupo «Sin …» (id null) no enlaza.
+ */
+export function cumplimientoHrefDeGrupo(id: number | null, filters: ConsolidadoFilters): string | null {
+  if (id === null) return null;
+  return cumplimientoHref({}, {
+    tipo: filters.tipoInstitucion,
+    institucion: filters.agrupar === "institucion" ? id : filters.institucion,
+    sede: filters.agrupar === "sede" ? id : filters.sede,
+    estado: filters.estado === "activos" ? "activo" : undefined,
+  });
 }

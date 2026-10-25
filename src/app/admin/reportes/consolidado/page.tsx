@@ -8,9 +8,8 @@ import { TIPOS_INSTITUCION, TIPO_INSTITUCION_LABEL } from "@/lib/catalogo/instit
 import { etiquetaOpcion } from "@/lib/catalogo/nombres";
 import {
   CONSOLIDADO_DEFAULTS, CONSOLIDADO_ORDER, CONSOLIDADO_PATH, type ConsolidadoGrupo,
-  consolidadoExportHref, consolidadoHref, parseConsolidadoFilters,
+  consolidadoExportHref, consolidadoHref, cumplimientoHrefDeGrupo, parseConsolidadoFilters,
 } from "@/lib/reportes/consolidado";
-import { cumplimientoHref } from "@/lib/reportes/filters";
 import { msToHours } from "@/lib/reportes/progress";
 import { listCatalogo } from "@/lib/server/catalogoService";
 import { getConsolidado } from "@/lib/server/reporteService";
@@ -85,8 +84,8 @@ export default async function ConsolidadoPage({ searchParams }: PageProps<"/admi
               </TableRow>
             </TableHeader>
             <TableBody>
-              {grupos.map((grupo) => <GrupoRow key={grupo.id ?? "sin"} grupo={grupo} porInstitucion={porInstitucion} />)}
-              <GrupoRow grupo={totales} porInstitucion={porInstitucion} total />
+              {grupos.map((grupo) => <GrupoRow key={grupo.id ?? "sin"} grupo={grupo} href={cumplimientoHrefDeGrupo(grupo.id, filters)} />)}
+              <GrupoRow grupo={totales} href={null} total />
             </TableBody>
           </Table>
         </div>
@@ -95,10 +94,7 @@ export default async function ConsolidadoPage({ searchParams }: PageProps<"/admi
   );
 }
 
-function GrupoRow({ grupo, porInstitucion, total = false }: { grupo: ConsolidadoGrupo; porInstitucion: boolean; total?: boolean }) {
-  const href = grupo.id === null ? null : cumplimientoHref(
-    {}, porInstitucion ? { institucion: grupo.id } : { sede: grupo.id }
-  );
+function GrupoRow({ grupo, href, total = false }: { grupo: ConsolidadoGrupo; href: string | null; total?: boolean }) {
   return (
     <TableRow className={total ? "bg-bone-2 font-bold" : undefined}>
       <TableCell className="font-semibold text-navy">
