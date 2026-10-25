@@ -49,8 +49,15 @@ export function AdminsPanel({
 
   async function run(request: Promise<ResultadoAccion>, onSuccess: () => void) {
     setPending(true);
-    const result = await request;
-    setPending(false);
+    let result: ResultadoAccion;
+    try {
+      result = await request;
+    } catch {
+      // Red caída u otro fallo: aviso genérico en vez de dejar el botón ocupado.
+      result = { ok: false };
+    } finally {
+      setPending(false);
+    }
     notificar(result, "Administrador guardado");
     if (!result.ok) return;
     onSuccess();

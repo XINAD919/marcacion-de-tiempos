@@ -11,8 +11,7 @@ export async function PATCH(
     return NextResponse.json({ error: "No autenticado" }, { status: 401 });
   }
 
-  const { adminId } = await params;
-  const body = await request.json();
+  const [{ adminId }, body] = await Promise.all([params, request.json()]);
 
   if (typeof body.activo === "boolean") {
     const result = await setAdminActivo({

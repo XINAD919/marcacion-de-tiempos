@@ -114,8 +114,9 @@ export async function getPerfil(userId: string, page: number, now: Date = new Da
   // Una anulada está reemplazada si alguna fila válida la señala; las copias de «reasignar»
   // son de otra persona, por eso se consultan aparte (una sola consulta para todas).
   const anuladasIds = filas.filter((f) => f.anuladaEn).map((f) => f.id);
+  const anuladasSet = new Set(anuladasIds);
   const reemplazadas = new Set<string>(
-    filas.filter((f) => !f.anuladaEn).map((f) => f.reemplazaAId).filter((id): id is string => id !== null && anuladasIds.includes(id)),
+    filas.filter((f) => !f.anuladaEn).map((f) => f.reemplazaAId).filter((id): id is string => id !== null && anuladasSet.has(id)),
   );
   const sinResolver = anuladasIds.filter((id) => !reemplazadas.has(id));
   if (sinResolver.length > 0) {

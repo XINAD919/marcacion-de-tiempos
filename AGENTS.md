@@ -410,7 +410,8 @@ Escala por contexto:
   textos repetidos, que reintroducía un bug. Falsos positivos conocidos, que no se tocan:
   `async-await-in-loop` en `envioCarnetsService` (es secuencial a propósito, por
   `carnets_por_hora`), `only-export-components` en `button`/`badge` de shadcn, `no-fetch-in-effect`
-  en el bucle del kiosko y `js-set-map-lookups` sobre `String.includes` en `auditoria.ts`.
+  en el bucle del kiosko, `js-set-map-lookups` sobre `String.includes` en `auditoria.ts` y
+  `no-fetch-response-used-without-status-check` cuando `response.ok` se revisa antes de leer el cuerpo.
 - **Mensajes de commit en español con formato [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/)**:
   `tipo(ámbito opcional): descripción` en imperativo y minúscula, sin punto final. Tipos:
   `feat`, `fix`, `refactor`, `style`, `docs`, `test`, `chore`, `build`, `perf`. Cuerpo opcional
