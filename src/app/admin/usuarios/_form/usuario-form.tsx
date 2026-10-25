@@ -8,9 +8,10 @@ import { PageHeader } from "@/components/admin/page-header";
 import { SegmentedControl } from "@/components/admin/segmented-control";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { notificar } from "@/lib/client/avisos";
 import type { InstitucionOpcion } from "@/lib/catalogo/institucion";
-import { etiquetaOpcion, opcionesVisibles } from "@/lib/catalogo/nombres";
+import { opcionesVisibles } from "@/lib/catalogo/nombres";
 import type { SedeOpcion } from "@/lib/catalogo/sede";
 import { precargar } from "@/lib/usuarios/precarga";
 import { TIPOS_USUARIO, TIPO_USUARIO_LABEL, type TipoUsuario, isTipoUsuario } from "@/lib/usuarios/tipoUsuario";
@@ -129,6 +130,11 @@ export function UsuarioForm({ userId, defaults, fotos, carnet, instituciones, se
   });
   const institucionActual = Number(values.institucionId) || null;
   const sedeActual = Number(values.sedeId) || null;
+  const sedeOptions = opcionesVisibles(sedes, sedeActual).map((sede) => ({
+    value: String(sede.id),
+    label: sede.nombre,
+    meta: sede.activa ? undefined : "inactiva",
+  }));
 
   function readPlan(form: HTMLFormElement) {
     const data = new FormData(form);
@@ -298,26 +304,16 @@ export function UsuarioForm({ userId, defaults, fotos, carnet, instituciones, se
                     </>
                   }
                 >
-                  <div className="relative">
-                    <select
-                      id="sedeId"
-                      name="sedeId"
-                      defaultValue={values.sedeId}
-                      onChange={(event) => aplicarSede(sedes.find((sede) => String(sede.id) === event.target.value) ?? null)}
-                      {...invalid("sedeId")}
-                      className="h-11 w-full cursor-pointer appearance-none rounded-lg border-[1.5px] border-input bg-white pr-10 pl-3.5 text-[14.5px] text-navy outline-none focus-visible:border-navy focus-visible:ring-3 focus-visible:ring-navy/15 aria-invalid:border-brand-red aria-invalid:ring-3 aria-invalid:ring-brand-red/15"
-                    >
-                      <option value="">Elige una sede</option>
-                      {opcionesVisibles(sedes, sedeActual).map((sede) => (
-                        <option key={sede.id} value={sede.id}>
-                          {etiquetaOpcion(sede)}
-                        </option>
-                      ))}
-                    </select>
-                    <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-xs text-navy">
-                      ▾
-                    </span>
-                  </div>
+                  <Select
+                    id="sedeId"
+                    name="sedeId"
+                    placeholder="Elige una sede"
+                    defaultValue={values.sedeId}
+                    options={sedeOptions}
+                    onValueChange={(value) => aplicarSede(sedes.find((sede) => String(sede.id) === value) ?? null)}
+                    invalid={Boolean(errors.sedeId)}
+                    aria-describedby={errors.sedeId ? "sedeId-error" : undefined}
+                  />
                 </Field>
                 <Field
                   id="horasRequeridas"
