@@ -17,7 +17,8 @@ S2 — Consolidado por institución y sede (accepted proposal, verbatim):
 
 S3 — Auditoría de correcciones (accepted proposal, verbatim):
 > «cada marcación manual, anulada, corregida o reasignada. Columnas: fecha, persona, acción, admin que la hizo, motivo, y valor anterior → nuevo (siguiendo `reemplazaAId`). Arriba, un resumen de correcciones por admin y por persona.» Filtros: «rango, admin, tipo de acción, persona.»
-- BLOCKED on a data decision: `AttendanceLog` has no action-kind nor creation timestamp (see L4).
+- Decision (L8): add columns. `AttendanceLog.accion` (VARCHAR(20) NULL: `registrar-entrada` | `registrar-salida` | `corregir` | `restaurar` | `reasignar`, set only on rows created by coordination) and `AttendanceLog.registradaEn` (DATETIME2 NULL, DEFAULT CURRENT_TIMESTAMP; rows before the migration stay NULL). Anular creates no row: it is the `anuladaEn` of a row not replaced by a corregir/reasignar copy.
+- Rows from before the migration (accion NULL) get a deduced action, shown as deduced; their registration time is unknown.
 
 S4 — Fix: the Cumplimiento "Exportar a Excel" button points to `/api/reportes/export`, but the route lives at `src/app/api/reportes/route.ts` (serves `/api/reportes`) → 404.
 
@@ -33,7 +34,8 @@ S5 — Sidebar: each new report gets its own item under ANÁLISIS (continuation 
 | T4 | S2 | delegated (writer trigger a: parallel with T3, disjoint surfaces) | done | 178eda5 |
 | T5 | S5 nav items + AGENTS.md + e2e smoke | inline (parent owns shared files) | done | see last commit |
 | T6 | S1 batch printing per institución | — | pending, out of v1 | |
-| T7 | S3 | — | blocked on user decision (L4) | |
+| T7a | S3 columns + correccionService writes them | inline (Risk item 1: migration) | done | see commit |
+| T7b | S3 audit report page + Excel + sidebar | pending | pending | |
 
 ## Log
 
@@ -44,3 +46,5 @@ S5 — Sidebar: each new report gets its own item under ANÁLISIS (continuation 
 - L5: seam check: vitest 57 files / 461 tests pass; tsc clean (after removing stale `.next/dev/types` referencing the moved route); eslint 0 errors; `pnpm build` OK; e2e `e2e/reportes.spec.ts` (read-only) 3/3 pass.
 - L6: real page load surfaced duplicate React keys for identical tramos in the constancia (`21:50 – 21:50`); fixed by keying by index before commit 17ddf99.
 - L7: `load(scope, soloActivos=false)` change in reporteService is additive; existing callers keep `estado: undefined` in `whereFor`; `reporteService.test.ts` asserts Cumplimiento rows gain no fields.
+- L8 (2026-10-24, user): «AGREGUEMOSLOS» — answer to: deduce the action or add the `accion` and `registrada_en` columns.
+- L9: T7a RED 4 tests failed → GREEN 23/23 in correccionService.test.ts; migration 20261025022643_auditoria_correcciones applied with `migrate deploy`; dev DB check: 112 existing rows, all `registradaEn` NULL and `accion` NULL.

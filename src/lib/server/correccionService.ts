@@ -29,10 +29,15 @@ async function marcasDelDia(tx: Tx, userId: string, ref: Date, excluir: string[]
   });
 }
 
+/** Acción de coordinación que deja una fila nueva; anular no crea fila (queda en `anuladaEn`). */
+export type AccionCorreccion = "registrar-entrada" | "registrar-salida" | "corregir" | "restaurar" | "reasignar";
+
 /** Marcación manual de coordinación; `reemplazaAId` solo cuando es copia de otra. */
 function manual(
   i: Base,
   datos: { userId: string; tipo: string; marcadoEn: Date },
+  accion: AccionCorreccion,
+  now: Date,
   reemplazaAId: string | null = null,
 ): Prisma.AttendanceLogUncheckedCreateInput {
   return {
@@ -42,6 +47,8 @@ function manual(
     deviceId: DEVICE_COORDINACION,
     registradoPorId: i.adminId,
     motivo: i.motivo,
+    accion,
+    registradaEn: now,
     reemplazaAId,
   };
 }
@@ -93,7 +100,7 @@ export function registrarSalida(i: Base & { entradaId: string; hora: Date }): Pr
     ) {
       return fail(MENSAJE.salidaAntesDeEntrada, "hora");
     }
-    await tx.attendanceLog.create({ data: manual(b, { userId: entrada.userId, ...nueva }) });
+    await tx.attendanceLog.create({ data: manual(b, { userId: entrada.userId, ...nueva }, "registrar-salida", now) });
     return OK;
   });
 }
@@ -106,7 +113,7 @@ export function registrarEntrada(i: Base & { salidaId: string; hora: Date }): Pr
     const dia = await marcasDelDia(tx, salida.userId, salida.marcadoEn);
     const nueva = { tipo: "IN", marcadoEn: i.hora };
     if (!isSameDay(i.hora, salida.marcadoEn) || !encaja(dia, nueva)) return fail(MENSAJE.desorden, "hora");
-    await tx.attendanceLog.create({ data: manual(b, { userId: salida.userId, ...nueva }) });
+    await tx.attendanceLog.create({ data: manual(b, { userId: salida.userId, ...nueva }, "registrar-entrada", now) });
     return OK;
   });
 }
@@ -121,7 +128,7 @@ export function corregirHora(i: Base & { marcaId: string; hora: Date }): Promise
     const nueva = { tipo: marca.tipo, marcadoEn: i.hora };
     if (!encaja(dia, nueva)) return fail(MENSAJE.desorden, "hora");
     await anularFila(tx, marca.id, b, now);
-    await tx.attendanceLog.create({ data: manual(b, { userId: marca.userId, ...nueva }, marca.id) });
+    await tx.attendanceLog.create({ data: manual(b, { userId: marca.userId, ...nueva }, "corregir", now, marca.id) });
     return OK;
   });
 }
@@ -153,7 +160,7 @@ export function anular(i: Base & { marcaId: string; incluirPareja: boolean }): P
 }
 
 export function restaurar(i: Base & { marcaId: string }): Promise<CorreccionResult> {
-  return run(i, async (tx, _now, b) => {
+  return run(i, async (tx, now, b) => {
     const marca = await tx.attendanceLog.findUnique({ where: { id: i.marcaId } });
     if (!marca) return noExiste();
     if (!marca.anuladaEn) return fail(MENSAJE.noAnulada);
@@ -162,7 +169,7 @@ export function restaurar(i: Base & { marcaId: string }): Promise<CorreccionResu
     const dia = await marcasDelDia(tx, marca.userId, marca.marcadoEn);
     if (!encaja(dia, marca)) return fail(MENSAJE.desorden);
     await tx.attendanceLog.create({
-      data: manual(b, { userId: marca.userId, tipo: marca.tipo, marcadoEn: marca.marcadoEn }, marca.id),
+      data: manual(b, { userId: marca.userId, tipo: marca.tipo, marcadoEn: marca.marcadoEn }, "restaurar", now, marca.id),
     });
     return OK;
   });
@@ -180,7 +187,7 @@ export function reasignar(i: Base & { marcaId: string; destinoUserId: string }):
     if (!encaja(dia, marca)) return fail(MENSAJE.desorden, "destino");
     await anularFila(tx, marca.id, b, now);
     await tx.attendanceLog.create({
-      data: manual(b, { userId: i.destinoUserId, tipo: marca.tipo, marcadoEn: marca.marcadoEn }, marca.id),
+      data: manual(b, { userId: i.destinoUserId, tipo: marca.tipo, marcadoEn: marca.marcadoEn }, "reasignar", now, marca.id),
     });
     return OK;
   });

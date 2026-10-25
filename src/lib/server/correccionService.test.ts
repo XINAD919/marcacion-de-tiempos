@@ -225,3 +225,53 @@ describe("reasignar", () => {
     expect(await validas(userId)).toHaveLength(0);
   });
 });
+
+describe("auditoría: acción y momento del registro", () => {
+  const now = () => { const d = new Date(); d.setMilliseconds(0); return d; };
+  const copiaDe = (id: string) => prisma.attendanceLog.findFirstOrThrow({ where: { reemplazaAId: id } });
+  const ultimaManual = (uid: string) =>
+    prisma.attendanceLog.findFirstOrThrow({ where: { userId: uid, metodo: "manual" }, orderBy: { marcadoEn: "desc" } });
+
+  it("registrar salida guarda la acción y cuándo se registró, distinto de la hora marcada", async () => {
+    const entrada = await marca(userId, "IN", ayer(8));
+    const t = now();
+    expect((await registrarSalida({ ...base(), entradaId: entrada.id, hora: ayer(12), now: t })).ok).toBe(true);
+    const fila = await ultimaManual(userId);
+    expect(fila.accion).toBe("registrar-salida");
+    expect(fila.registradaEn?.getTime()).toBe(t.getTime());
+    expect(fila.marcadoEn.getTime()).toBe(ayer(12).getTime());
+  });
+
+  it("registrar entrada guarda registrar-entrada", async () => {
+    const salida = await marca(userId, "OUT", ayer(12));
+    const t = now();
+    expect((await registrarEntrada({ ...base(), salidaId: salida.id, hora: ayer(8), now: t })).ok).toBe(true);
+    const fila = await ultimaManual(userId);
+    expect([fila.accion, fila.registradaEn?.getTime()]).toEqual(["registrar-entrada", t.getTime()]);
+  });
+
+  it("corregir, restaurar y reasignar guardan su acción en la copia", async () => {
+    const a = await marca(userId, "IN", ayer(8));
+    await marca(userId, "OUT", ayer(12));
+    const t = now();
+    expect((await corregirHora({ ...base(), marcaId: a.id, hora: ayer(9), now: t })).ok).toBe(true);
+    const corregida = await copiaDe(a.id);
+    expect([corregida.accion, corregida.registradaEn?.getTime()]).toEqual(["corregir", t.getTime()]);
+
+    const b = await marca(otroId, "IN", ayer(14));
+    await marca(otroId, "OUT", ayer(14, 30));
+    expect((await anular({ ...base(), marcaId: b.id, incluirPareja: false })).ok).toBe(true);
+    expect((await restaurar({ ...base(), marcaId: b.id, now: t })).ok).toBe(true);
+    expect((await copiaDe(b.id)).accion).toBe("restaurar");
+
+    const c = await marca(userId, "IN", ayer(15));
+    expect((await reasignar({ ...base(), marcaId: c.id, destinoUserId: otroId, now: t })).ok).toBe(true);
+    expect((await copiaDe(c.id)).accion).toBe("reasignar");
+  });
+
+  it("una marcación del kiosko no tiene acción pero sí momento de registro", async () => {
+    const fila = await marca(userId, "IN", ayer(8));
+    expect(fila.accion).toBeNull();
+    expect(fila.registradaEn).toBeInstanceOf(Date);
+  });
+});

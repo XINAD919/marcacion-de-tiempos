@@ -96,6 +96,11 @@ model AttendanceLog {
   anuladaPor      Admin?          @relation("MarcacionAnulada", fields: [anuladaPorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   motivoAnulacion String?         @db.NVarChar(300)
   reemplazaAId    String?
+  /// Acción de coordinación que creó la fila: registrar-entrada | registrar-salida | corregir | restaurar | reasignar.
+  /// NULL en marcaciones del kiosko y en correcciones anteriores a esta columna (se deducen).
+  accion          String?         @db.VarChar(20)
+  /// Cuándo se escribió la fila (≠ marcadoEn en las manuales). NULL en filas anteriores a esta columna.
+  registradaEn    DateTime?       @default(now())
   reemplazaA      AttendanceLog?  @relation("Reemplazo", fields: [reemplazaAId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   reemplazos      AttendanceLog[] @relation("Reemplazo")
 
