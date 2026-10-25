@@ -11,7 +11,8 @@ export interface CarnetInfo {
   enviadoA: string | null;
 }
 
-const sentAt = new Intl.DateTimeFormat("es-CO", { dateStyle: "long", timeStyle: "short" });
+// Zona fija: el servidor y el navegador deben escribir la misma hora o la hidratación no coincide.
+const sentAt = new Intl.DateTimeFormat("es-CO", { dateStyle: "long", timeStyle: "short", timeZone: "America/Bogota" });
 
 /**
  * Carnet virtual: respaldo del rostro en el kiosko. Vive dentro del formulario
