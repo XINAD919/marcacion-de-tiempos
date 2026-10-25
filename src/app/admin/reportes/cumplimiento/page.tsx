@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHeader } from "@/components/admin/page-header";
 import { ProgressBar } from "@/components/admin/progress-bar";
 import { ProgressRing } from "@/components/admin/progress-ring";
 import { buttonVariants } from "@/components/ui/button";
@@ -53,20 +52,18 @@ export default async function CumplimientoPage({ searchParams }: PageProps<"/adm
             {total > 0 && <a href={cumplimientoExportHref(filters)} className={buttonVariants({ variant: "success" })}>Exportar a Excel</a>}
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <FiltersBar
-            basePath={CUMPLIMIENTO_PATH} order={CUMPLIMIENTO_ORDER} params={{ ...filters }}
-            defaults={CUMPLIMIENTO_DEFAULTS} tone="dark"
-            defs={[
-              { key: "tipo", label: "Tipo", options: TIPO_OPCIONES },
-              { key: "institucion", label: "Institución", options: catalogo.instituciones.map((item) => ({ value: String(item.id), label: etiquetaOpcion(item) })) },
-              { key: "sede", label: "Sede", options: catalogo.sedes.map((item) => ({ value: String(item.id), label: etiquetaOpcion(item) })) },
-              { key: "estado", label: "Estado", options: [...ESTADO_OPCIONES] },
-              { key: "riesgo", label: "Riesgo", options: RIESGO_OPCIONES, offValue: RIESGO_OFF },
-            ]}
-          />
-          <p className="text-sm whitespace-nowrap text-white/65 tabular-nums">{countFormat.format(total)} practicantes cumplen el filtro</p>
-        </div>
+        <FiltersBar
+          basePath={CUMPLIMIENTO_PATH} order={CUMPLIMIENTO_ORDER} params={{ ...filters }}
+          defaults={CUMPLIMIENTO_DEFAULTS} tone="dark"
+          defs={[
+            { key: "tipo", label: "Tipo", options: TIPO_OPCIONES },
+            { key: "institucion", label: "Institución", options: catalogo.instituciones.map((item) => ({ value: String(item.id), label: etiquetaOpcion(item) })) },
+            { key: "sede", label: "Sede", options: catalogo.sedes.map((item) => ({ value: String(item.id), label: etiquetaOpcion(item) })) },
+            { key: "estado", label: "Estado", options: [...ESTADO_OPCIONES] },
+            { key: "riesgo", label: "Riesgo", options: RIESGO_OPCIONES, offValue: RIESGO_OFF },
+          ]}
+          aside={<p className="text-sm whitespace-nowrap text-white/65 tabular-nums">{countFormat.format(total)} practicantes cumplen el filtro</p>}
+        />
       </header>
 
       {total === 0 ? (

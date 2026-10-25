@@ -35,31 +35,31 @@ export default async function ConsolidadoPage({ searchParams }: PageProps<"/admi
         description={`${countFormat.format(totales.activos)} practicantes activos en ${countFormat.format(grupos.length)} ${porInstitucion ? "instituciones" : "sedes"}`}
         actions={grupos.length > 0 && <a href={consolidadoExportHref(filters)} className={buttonVariants({ variant: "success" })}>Exportar a Excel</a>}
       >
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div role="group" aria-label="Agrupar por" className="flex items-center gap-2 text-sm font-medium text-navy">
-            Agrupar por
-            {(["institucion", "sede"] as const).map((value) => (
-              <Link
-                key={value} href={consolidadoHref(filters, { agrupar: value })} aria-current={filters.agrupar === value ? "true" : undefined}
-                className={cn(
-                  "flex h-10.5 items-center rounded-lg border-[1.5px] px-3.5 text-sm font-semibold",
-                  filters.agrupar === value ? "border-navy bg-navy text-white" : "border-input bg-white text-navy hover:bg-bone-2"
-                )}
-              >
-                {value === "institucion" ? "Institución" : "Sede"}
-              </Link>
-            ))}
-          </div>
-          <FiltersBar
-            basePath={CONSOLIDADO_PATH} order={CONSOLIDADO_ORDER} params={{ ...filters }} defaults={CONSOLIDADO_DEFAULTS}
-            defs={[
-              { key: "tipoInstitucion", label: "Tipo de institución", options: TIPOS_INSTITUCION.map((value) => ({ value, label: TIPO_INSTITUCION_LABEL[value] })) },
-              { key: "institucion", label: "Institución", options: catalogo.instituciones.map((item) => ({ value: String(item.id), label: etiquetaOpcion(item) })) },
-              { key: "sede", label: "Sede", options: catalogo.sedes.map((item) => ({ value: String(item.id), label: etiquetaOpcion(item) })) },
-              { key: "estado", label: "Solo activos", options: [{ value: "activos", label: "Solo activos", chip: "Solo activos" }], offValue: "todos" },
-            ]}
-          />
-        </div>
+        <FiltersBar
+          basePath={CONSOLIDADO_PATH} order={CONSOLIDADO_ORDER} params={{ ...filters }} defaults={CONSOLIDADO_DEFAULTS}
+          defs={[
+            { key: "tipoInstitucion", label: "Tipo de institución", options: TIPOS_INSTITUCION.map((value) => ({ value, label: TIPO_INSTITUCION_LABEL[value] })) },
+            { key: "institucion", label: "Institución", options: catalogo.instituciones.map((item) => ({ value: String(item.id), label: etiquetaOpcion(item) })) },
+            { key: "sede", label: "Sede", options: catalogo.sedes.map((item) => ({ value: String(item.id), label: etiquetaOpcion(item) })) },
+            { key: "estado", label: "Solo activos", options: [{ value: "activos", label: "Solo activos", chip: "Solo activos" }], offValue: "todos" },
+          ]}
+          aside={
+            <div role="group" aria-label="Agrupar por" className="flex items-center gap-2 text-sm font-medium text-navy">
+              Agrupar por
+              {(["institucion", "sede"] as const).map((value) => (
+                <Link
+                  key={value} href={consolidadoHref(filters, { agrupar: value })} aria-current={filters.agrupar === value ? "true" : undefined}
+                  className={cn(
+                    "flex h-10.5 items-center rounded-lg border-[1.5px] px-3.5 text-sm font-semibold",
+                    filters.agrupar === value ? "border-navy bg-navy text-white" : "border-input bg-white text-navy hover:bg-bone-2"
+                  )}
+                >
+                  {value === "institucion" ? "Institución" : "Sede"}
+                </Link>
+              ))}
+            </div>
+          }
+        />
       </PageHeader>
 
       {grupos.length === 0 ? (

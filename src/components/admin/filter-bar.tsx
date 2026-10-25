@@ -55,6 +55,7 @@ export function FilterBar({
   onPick,
   clearHref,
   tone = "light",
+  aside,
   children,
 }: {
   defs: FilterBarDef[];
@@ -64,12 +65,14 @@ export function FilterBar({
   tone?: keyof typeof TONES;
   /** La búsqueda, antes de los desplegables. */
   children?: ReactNode;
+  /** Lo que va a la derecha de los controles (un contador, cómo agrupar). */
+  aside?: ReactNode;
 }) {
   const styles = TONES[tone];
   const applied = defs.filter((def) => def.applied);
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex w-full flex-col gap-3.5">
       <div className="flex flex-wrap items-center gap-2.5">
         {children}
         {defs.map((def) => (
@@ -94,6 +97,7 @@ export function FilterBar({
             }
           />
         ))}
+        {aside && <div className="ml-auto flex items-center gap-2.5">{aside}</div>}
       </div>
       {applied.length > 0 && <FilterChips defs={applied} clearHref={clearHref} tone={tone} />}
     </div>

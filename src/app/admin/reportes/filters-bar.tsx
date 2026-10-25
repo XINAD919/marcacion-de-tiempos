@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { type FilterBarDef, FilterBar } from "@/components/admin/filter-bar";
 import { type Params, buildHref } from "@/lib/reportes/href";
 import { cn } from "@/lib/utils";
@@ -17,10 +17,12 @@ const SEARCH = {
 } as const;
 
 export function FiltersBar({
-  basePath, order, params, defaults, defs, tone = "light",
+  basePath, order, params, defaults, defs, tone = "light", aside,
 }: {
   basePath: string; order: readonly string[]; params: Params;
   defaults?: Record<string, string>; defs: FilterDef[]; tone?: keyof typeof SEARCH;
+  /** Va a la derecha de los filtros (ver FilterBar). */
+  aside?: ReactNode;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState(String(params.q ?? ""));
@@ -53,7 +55,7 @@ export function FiltersBar({
   const clearHref = hrefWith({ q: undefined, ...Object.fromEntries(defs.map((def) => [def.key, def.offValue])) });
 
   return (
-    <FilterBar defs={defsBar} onPick={(key, value) => router.push(hrefWith({ [key]: value }))} clearHref={clearHref} tone={tone}>
+    <FilterBar defs={defsBar} onPick={(key, value) => router.push(hrefWith({ [key]: value }))} clearHref={clearHref} tone={tone} aside={aside}>
       <input
         type="search" value={query} onChange={(event) => setQuery(event.target.value)}
         placeholder="Buscar por nombre o cédula…" aria-label="Buscar por nombre o cédula"
