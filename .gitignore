@@ -48,3 +48,6 @@ next-env.d.ts
 
 # next.js --experimental-https local dev certificates
 /certificates/
+
+
+.atl/
