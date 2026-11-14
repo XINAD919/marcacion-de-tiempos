@@ -1,0 +1,26 @@
+# Servicio systemd de Medición de tiempos (docs/despliegue/linux.md).
+# Copiar a /etc/systemd/system/medicion-tiempos.service
+[Unit]
+Description=Medición de tiempos (Next.js en 127.0.0.1:3000)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=medicion
+Group=medicion
+# Los modelos faciales se buscan en public/models a partir de esta carpeta.
+WorkingDirectory=/opt/medicion-tiempos
+# Un solo proceso: el envío masivo de carnets corre dentro de este mismo proceso.
+# Solo 127.0.0.1: desde la red se entra por nginx (HTTPS).
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -p 3000 -H 127.0.0.1
+Restart=always
+RestartSec=5
+
+# Endurecimiento básico: la app solo escribe en su propia carpeta (.next/cache).
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

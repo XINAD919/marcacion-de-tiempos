@@ -145,6 +145,13 @@ watcher de Next son muy lentos. Así se evitan los problemas de compilación nat
 Los scripts de `package.json` no usan sintaxis de bash, así que `pnpm dev`, `pnpm test`, etc.
 funcionan igual.
 
+## Despliegue en la fundación
+
+Este README cubre el entorno de desarrollo. Para instalar la aplicación en el servidor de la
+fundación (HTTPS con CA interna, servicio, kioskos, respaldos y actualizaciones) ver
+[docs/despliegue/](docs/despliegue/README.md): hay guía para Windows Server con IIS y para Linux
+con nginx.
+
 ## Pruebas
 
 ```bash

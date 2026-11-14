@@ -73,8 +73,12 @@ reconocimiento facial falla.
 - **Fechas en la interfaz:** `react-day-picker` (calendario de `DatePicker` / `DateRangePicker`).
 - **Carnet virtual:** QR generado con `qrcode` en el servidor y leído en el kiosko con `jsqr`
   sobre los cuadros de la misma webcam (sin lector USB).
-- **Despliegue:** reverse proxy con HTTPS interno (certificado propio vía CA local, ej. `mkcert`)
-  dentro de la red de la fundación — requisito crítico, ver sección de arquitectura
+- **Despliegue:** reverse proxy con HTTPS interno (certificado propio de una CA interna creada con
+  OpenSSL) dentro de la red de la fundación — requisito crítico, ver sección de arquitectura. Guías
+  en `docs/despliegue/`: Windows Server (IIS + ARR + URL Rewrite, servicio con NSSM, mismo esquema
+  que MAT Pick) o Linux (nginx + systemd); archivos de ejemplo en `deploy/`. En producción va
+  `AUTH_URL` con la URL pública HTTPS (sin ella, NextAuth arma los redireccionamientos con lo que
+  le llega del proxy) y el archivo es `.env`, porque el seed lo carga por nombre.
 
 ## Arquitectura
 
@@ -366,6 +370,9 @@ Escala por contexto:
 ## Decisiones pendientes / por confirmar
 
 - [ ] Factibilidad de IT sobre HTTPS interno (certificado CA, permisos admin en PCs cliente, DNS/hosts)
+      — la lista de lo que hay que pedirle a IT está en `docs/despliegue/README.md`
+- [ ] Sistema del servidor: Windows Server + IIS o Linux + nginx (hay guía para ambos); validar ahí
+      que `@tensorflow/tfjs-node` y `canvas` cargan con Node 22 LTS antes del piloto
 - [ ] `face-api.js` (MVP simple) vs. InsightFace/ArcFace vía FastAPI (mayor precisión) para el
       reconocimiento facial
 - [ ] Qué datos existen en el CRM mencionado por la fundación y si vale la pena integrarlo en vez
@@ -403,7 +410,8 @@ Escala por contexto:
 - [ ] Confirmar con IT el límite de envíos por hora del proveedor SMTP y ajustar `carnets_por_hora`
       (con ~2.700 practicantes, 100 por hora son unas 27 horas)
 - [ ] La app debe correr como un único proceso `next start`: el trabajador del envío de carnets vive
-      dentro y dos procesos competirían por el mismo lote
+      dentro y dos procesos competirían por el mismo lote (las guías de `docs/despliegue/` lo
+      cumplen con NSSM o systemd; nunca iisnode ni PM2 en modo cluster)
 - [ ] Confirmar con IT qué servidor SMTP usar y que la red interna permite la salida a él
       (puertos 587/465) — sin eso no salen los carnets
 - [ ] Identificador por kiosko (`deviceId` hoy fijo en `kiosko-1`), ligado a Instituciones y sedes (4f)
