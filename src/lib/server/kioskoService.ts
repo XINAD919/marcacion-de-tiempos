@@ -167,7 +167,12 @@ export async function guardarKiosko(id: number, values: KioskoValues): Promise<G
   }
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
-  await prisma.kiosko.update({ where: { id }, data: { numero: values.numero, sedeId: values.sedeId } });
+  // Condicional: si alguien lo dio de baja mientras tanto, no se reactiva por aquí.
+  const { count } = await prisma.kiosko.updateMany({
+    where: { id, dadoDeBajaEn: null },
+    data: { numero: values.numero, sedeId: values.sedeId },
+  });
+  if (count === 0) return { ok: false, message: KIOSKO_YA_NO_EXISTE };
   return { ok: true };
 }
 

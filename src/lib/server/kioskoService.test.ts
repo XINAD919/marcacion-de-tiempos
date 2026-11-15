@@ -105,6 +105,26 @@ describe("origenMarcacion", () => {
   });
 });
 
+describe("guardarKiosko frente a una baja simultánea", () => {
+  it("no reactiva un kiosko que se dio de baja mientras se guardaba", async () => {
+    const { id } = await identificarKiosko(IP(38));
+    await prisma.kiosko.update({ where: { id }, data: { dadoDeBajaEn: new Date() } });
+    // Lo que vio guardarKiosko al empezar: todavía activo.
+    const espia = vi.spyOn(prisma.kiosko, "findUnique").mockResolvedValueOnce({ sedeId: null, dadoDeBajaEn: null } as never);
+    try {
+      expect(await guardarKiosko(id, { numero: 38, sedeId: null })).toEqual({
+        ok: false,
+        message: "Este kiosko ya no existe. Recarga la página.",
+      });
+    } finally {
+      espia.mockRestore();
+    }
+    const fila = await prisma.kiosko.findUniqueOrThrow({ where: { id } });
+    expect(fila.numero).toBeNull();
+    expect(fila.dadoDeBajaEn).not.toBeNull();
+  });
+});
+
 describe("guardarKiosko", () => {
   it("asigna número y sede", async () => {
     const { id } = await identificarKiosko(IP(10));

@@ -18,7 +18,11 @@ import { triggerRender } from "../instituciones-y-sedes/catalogo-ui";
 import { darDeBajaKioskoAction } from "./actions";
 
 /** Confirma antes de dar de baja un kiosko que ya no existe. */
-export function DarDeBajaDialog({ kiosko }: { kiosko: { id: number; ip: string; numero: number | null } }) {
+export function DarDeBajaDialog({
+  kiosko,
+}: {
+  kiosko: { id: number; ip: string; numero: number | null; enLinea: boolean };
+}) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const nombre = kiosko.numero === null ? `el kiosko sin registrar ${kiosko.ip}` : nombreKiosko(kiosko.numero);
@@ -47,6 +51,13 @@ export function DarDeBajaDialog({ kiosko }: { kiosko: { id: number; ip: string; 
             sin registrar.
           </DialogDescription>
         </DialogHeader>
+        {kiosko.enLinea && (
+          // Su próximo aviso (cada minuto) lo traería de vuelta como «sin registrar».
+          <p role="status" className="rounded-md border border-brand-amber bg-brand-amber/15 px-3 py-2 text-[13.5px] leading-normal text-brand-amber-ink">
+            Este kiosko está en línea ahora. Ciérralo o apágalo antes: si sigue abierto, en un minuto volverá a
+            aparecer como kiosko sin registrar.
+          </p>
+        )}
         <p className="text-[13.5px] leading-normal text-navy/75">
           Sus marcaciones no se borran. Equipo con IP{" "}
           <span className="font-semibold text-navy tabular-nums">{kiosko.ip}</span>.
