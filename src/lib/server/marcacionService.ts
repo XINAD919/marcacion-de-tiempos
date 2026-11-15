@@ -18,14 +18,21 @@ interface MarkInput {
   metodo: "face" | "qr";
   /** Distancia facial; `null` en marcaciones por QR. */
   confianza: number | null;
+  /** IP del kiosko (ver `origenMarcacion`). */
   deviceId: string;
+  /** Kiosko identificado por esa IP; `null` si la petición no trajo IP. */
+  kioskoId: number | null;
 }
 
 /**
  * Registra ENTRADA o SALIDA de alguien ya identificado (por rostro o por el
  * QR del carnet) y arma la respuesta que pinta el kiosko.
  */
-export async function registrarMarcacion(user: UsuarioMarcacion, config: ConfigValues, { metodo, confianza, deviceId }: MarkInput) {
+export async function registrarMarcacion(
+  user: UsuarioMarcacion,
+  config: ConfigValues,
+  { metodo, confianza, deviceId, kioskoId }: MarkInput
+) {
   // Tolerancia y mínimo antes de la salida dependen del tipo de usuario.
   const reglas = reglasPara(config, user.tipo);
   const lastLogToday = await prisma.attendanceLog.findFirst({
@@ -53,7 +60,7 @@ export async function registrarMarcacion(user: UsuarioMarcacion, config: ConfigV
   }
 
   const log = await prisma.attendanceLog.create({
-    data: { userId: user.id, tipo, metodo, confianza, deviceId, marcadoEn: now },
+    data: { userId: user.id, tipo, metodo, confianza, deviceId, kioskoId, marcadoEn: now },
   });
 
   const base = {

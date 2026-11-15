@@ -5,8 +5,10 @@ import { type FailureStreak, registerFailure } from "@/lib/client/failureStreak"
 import { type MarcacionResult, interpretMarcacionResponse } from "@/lib/client/marcacionResult";
 import { useFaceGuide } from "@/lib/client/useFaceGuide";
 import { useQrScanner } from "@/lib/client/useQrScanner";
+import { ubicacionKiosko } from "@/lib/kioskos";
 import { FaceOval } from "./_components/face-oval";
 import { KioskoHeader } from "./_components/kiosko-header";
+import { useKioskoIdentidad } from "./_components/use-kiosko-identidad";
 import {
   EntradaScreen,
   FalloScreen,
@@ -14,10 +16,6 @@ import {
   SalidaScreen,
 } from "./_components/result-screens";
 import { DetectingPanel, EquipmentErrorPanel, WaitingPanel } from "./_components/status-panel";
-
-// TODO: identificar cada kiosko (p. ej. por sede/punto) cuando exista el
-// módulo de Entidades y sedes (maqueta 4f).
-const DEVICE_ID = "kiosko-1";
 
 /** Cuánto se queda cada resultado en pantalla antes de volver a la cámara. */
 const RETURN_AFTER_MS = {
@@ -64,6 +62,8 @@ export function Kiosko({ initialIntentosAntesQr }: { initialIntentosAntesQr: num
   const failureStreakRef = useRef<FailureStreak | null>(null);
   const intentosAntesQrRef = useRef(initialIntentosAntesQr);
   const [stream, setStream] = useState<MediaStream | null>(null);
+  // Avisa cada minuto que sigue abierto; «SEDE CENTRO · PUNTO 2» en espera y en 1c/1d.
+  const ubicacion = ubicacionKiosko(useKioskoIdentidad());
 
   const releasePhoto = useCallback(() => {
     if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
@@ -148,7 +148,6 @@ export function Kiosko({ initialIntentosAntesQr }: { initialIntentosAntesQr: num
 
       const formData = new FormData();
       formData.append("foto", blob, "foto.jpg");
-      formData.append("deviceId", DEVICE_ID);
 
       let result: MarcacionResult;
       try {
@@ -180,7 +179,7 @@ export function Kiosko({ initialIntentosAntesQr }: { initialIntentosAntesQr: num
         const response = await fetch("/api/marcacion/qr", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ qr, deviceId: DEVICE_ID }),
+          body: JSON.stringify({ qr }),
         });
         result = interpretMarcacionResponse(response.status, await response.json().catch(() => null));
       } catch {
@@ -209,7 +208,7 @@ export function Kiosko({ initialIntentosAntesQr }: { initialIntentosAntesQr: num
       data-phase={phase.name}
       className="kiosko-canvas fixed inset-0 flex cursor-none flex-col overflow-hidden bg-navy text-white select-none"
     >
-      <KioskoHeader />
+      <KioskoHeader ubicacion={ubicacion} />
 
       <div className="relative min-h-0 flex-1 bg-navy-2">
         <video
@@ -239,7 +238,7 @@ export function Kiosko({ initialIntentosAntesQr }: { initialIntentosAntesQr: num
         )}
       </div>
 
-      {phase.name === "resultado" && <ResultScreen phase={phase} stream={stream} />}
+      {phase.name === "resultado" && <ResultScreen phase={phase} stream={stream} ubicacion={ubicacion} />}
     </div>
   );
 }
@@ -247,16 +246,18 @@ export function Kiosko({ initialIntentosAntesQr }: { initialIntentosAntesQr: num
 function ResultScreen({
   phase,
   stream,
+  ubicacion,
 }: {
   phase: Extract<Phase, { name: "resultado" }>;
   stream: MediaStream | null;
+  ubicacion: string | null;
 }) {
   const { result, photoUrl, deadline, failure } = phase;
   switch (result.kind) {
     case "entrada":
-      return <EntradaScreen result={result} photoUrl={photoUrl} deadline={deadline} />;
+      return <EntradaScreen result={result} photoUrl={photoUrl} deadline={deadline} ubicacion={ubicacion} />;
     case "salida":
-      return <SalidaScreen result={result} photoUrl={photoUrl} deadline={deadline} />;
+      return <SalidaScreen result={result} photoUrl={photoUrl} deadline={deadline} ubicacion={ubicacion} />;
     case "salida-anticipada":
       return <SalidaAnticipadaScreen result={result} deadline={deadline} />;
     case "fallo":

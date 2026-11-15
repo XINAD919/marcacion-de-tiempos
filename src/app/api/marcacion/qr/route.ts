@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { parseCarnetQr } from "@/lib/carnetQr";
 import { findUserByCarnetToken } from "@/lib/server/carnet";
 import { getConfig } from "@/lib/server/config";
+import { origenMarcacion } from "@/lib/server/kioskoService";
 import { registrarMarcacion } from "@/lib/server/marcacionService";
 
 /**
@@ -11,12 +12,13 @@ import { registrarMarcacion } from "@/lib/server/marcacionService";
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const qr = typeof body?.qr === "string" ? body.qr : null;
-  const deviceId = typeof body?.deviceId === "string" ? body.deviceId : null;
 
-  if (!qr || !deviceId) {
-    return NextResponse.json({ error: "Falta el código o el identificador del kiosko" }, { status: 400 });
+  if (!qr) {
+    return NextResponse.json({ error: "Falta el código del carnet" }, { status: 400 });
   }
 
+  // El kiosko lo identifica el servidor por su IP, no lo que diga el navegador.
+  const { deviceId, kioskoId } = await origenMarcacion(request.headers);
   const token = parseCarnetQr(qr);
   const user = token ? await findUserByCarnetToken(token) : null;
   if (!user) {
@@ -27,5 +29,7 @@ export async function POST(request: Request) {
 
   console.info(`[marcacion] Carnet: userId=${user.id} deviceId=${deviceId}`);
   const config = await getConfig();
-  return NextResponse.json(await registrarMarcacion(user, config, { metodo: "qr", confianza: null, deviceId }));
+  return NextResponse.json(
+    await registrarMarcacion(user, config, { metodo: "qr", confianza: null, deviceId, kioskoId })
+  );
 }

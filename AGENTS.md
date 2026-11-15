@@ -168,8 +168,18 @@ src/
 - `sede`: id, nombre (único), direccion, hora_apertura / hora_cierre ("HH:mm", horario por
   defecto de sus practicantes), activa. No se borra: se inactiva.
 - `face_embeddings`: id, user_id (FK), embedding (VARBINARY), modelo, fecha_captura
-- `attendance_logs`: id, user_id (FK), tipo (IN/OUT), metodo (face/qr/manual), confianza, device_id,
-  marcado_en, más los campos de corrección: registrado_por_id (admin que la creó a mano), motivo
+- `kiosko`: id, ip (única), numero (opcional; único entre kioskos, lo valida `kioskoService` porque en
+  SQL Server un `UNIQUE` sobre columna opcional solo admite un `NULL`), sede_id (FK opcional),
+  detectado_en, ultima_actividad. El servidor identifica el kiosko por la IP (`clientIp`: última
+  entrada de `x-forwarded-for`, la que agrega el proxy); una IP nueva crea un kiosko «sin registrar»
+  y coordinación le asigna número y sede en Configuración › Kioskos. Un kiosko sin registrar **marca
+  igual** y Configuración avisa (decisión de la cliente: «permitir y avisar»). El kiosko avisa cada
+  minuto (`POST /api/marcacion/kiosko`); «en línea» = actividad en los últimos 3 min.
+  Requiere IP fija o reservada por kiosko. No se borran.
+- `attendance_logs`: id, user_id (FK), tipo (IN/OUT), metodo (face/qr/manual), confianza, device_id
+  (IP del kiosko en rostro/QR, `"coordinacion"` en manuales, `"sin-ip"` si la petición no trajo IP;
+  las filas anteriores dicen `"kiosko-1"`), kiosko_id (FK opcional; NULL en manuales, en filas
+  anteriores y si la identificación falló: nunca impide marcar), marcado_en, más los campos de corrección: registrado_por_id (admin que la creó a mano), motivo
   (obligatorio en manuales, 3–300 caracteres), anulada_en, anulada_por_id, motivo_anulacion y
   reemplaza_a_id (la marcación que esta copia sustituye), accion (`registrar-entrada` |
   `registrar-salida` | `corregir` | `restaurar` | `reasignar`, solo en filas de coordinación) y
@@ -390,7 +400,9 @@ Escala por contexto:
       cliente; hoy todo administrador puede todo
 - [x] Catálogo de Instituciones y sedes (4f): desplegables en formulario y filtros; la
       importación valida contra el catálogo
-- [ ] Estado de los kioskos en las tarjetas de sede (4f): requiere el identificador por kiosko
+- [x] Estado de los kioskos en las tarjetas de sede (4f): cuántos tiene y cuántos están en línea
+- [ ] Dar de baja kioskos que ya no existen (hoy un kiosko reemplazado queda «sin conexión» con su
+      número; no hay forma de liberarlo)
 - [ ] Fusionar instituciones o sedes duplicadas (reasignar sus usuarios) cuando haya datos reales
 - [ ] Días de atención de la sede (la maqueta muestra L–V / L–S)
 - [x] Reportes por institución y sede (módulo 3): `/admin/reportes/consolidado`, con las horas
@@ -414,7 +426,8 @@ Escala por contexto:
       cumplen con NSSM o systemd; nunca iisnode ni PM2 en modo cluster)
 - [ ] Confirmar con IT qué servidor SMTP usar y que la red interna permite la salida a él
       (puertos 587/465) — sin eso no salen los carnets
-- [ ] Identificador por kiosko (`deviceId` hoy fijo en `kiosko-1`), ligado a Instituciones y sedes (4f)
+- [x] Identificador por kiosko: por IP en el servidor, número y sede en Configuración › Kioskos
+- [ ] Pedir a IT una IP fija o reservada (DHCP) para cada PC kiosko
 
 ## Preferencias de desarrollo
 

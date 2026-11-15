@@ -42,6 +42,8 @@ PC kiosko (Edge/Chrome) ──HTTPS 443──▶ Proxy (IIS o nginx) ──HTTP�
       sistema operativo y la misma versión de Node, y copiarla.
 - [ ] Servidor SMTP para el envío de carnets y su límite de envíos por hora.
 - [ ] Permisos de administrador en los PCs kiosko (para instalar el certificado).
+- [ ] Una IP fija o una reserva en el DHCP para cada PC kiosko: la aplicación reconoce cada kiosko
+      por su IP.
 
 ## Versiones
 
@@ -157,8 +159,13 @@ Los kioskos son PCs con Windows y webcam. En una consola de PowerShell **como ad
 5. **Comprobar:** al abrir `https://tiempos.fundacion.local/marcacion` aparece el candado, no hay
    advertencia de certificado y la cámara se enciende sola.
 
-> Hoy todos los kioskos se identifican como `kiosko-1` (pendiente en AGENTS.md). Hasta que exista el
-> identificador por kiosko, no se puede saber desde qué punto marcó cada persona.
+6. **Registrarlo:** con el kiosko abierto, entrar a *Configuración › Kioskos* desde otro equipo.
+   El kiosko aparece solo, «sin registrar», con su IP. Asignarle número y sede. Desde entonces su
+   pantalla muestra, por ejemplo, «SEDE CENTRO · PUNTO 2».
+
+El servidor reconoce cada kiosko **por su IP**, así que cada PC kiosko necesita una IP fija o una
+reserva en el DHCP. Si un kiosko cambia de IP, aparece como un kiosko nuevo «sin registrar». Un
+kiosko sin registrar marca igual; Configuración avisa que hay kioskos por registrar.
 
 ## Validación después del despliegue
 
@@ -173,6 +180,8 @@ Los kioskos son PCs con Windows y webcam. En una consola de PowerShell **como ad
 5. **Importación:** importar un Excel pequeño de prueba.
 6. **Reinicio:** reiniciar el servicio y luego el servidor completo; la aplicación debe volver sola.
 7. **Aislamiento:** desde otro equipo, `http://IP-DEL-SERVIDOR:3000` **no** debe responder.
+8. **Kioskos:** en *Configuración › Kioskos* cada kiosko sale con **su** IP. Si todos aparecen como
+   `127.0.0.1` o `::1`, el proxy no está reenviando `X-Forwarded-For` (ver la guía del sistema).
 
 ## Actualizar a una versión nueva
 

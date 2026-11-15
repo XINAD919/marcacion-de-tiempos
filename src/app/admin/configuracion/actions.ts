@@ -2,8 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { type ConfigField, parseConfigForm } from "@/lib/configRules";
+import { type KioskoField, parseKioskoForm } from "@/lib/kioskos";
 import { auth } from "@/lib/server/auth";
 import { saveConfig } from "@/lib/server/config";
+import { guardarKiosko } from "@/lib/server/kioskoService";
 import { describeMailError, getSmtpSettings, saveSmtpSettings, sendTestMail } from "@/lib/server/mailer";
 import { type SmtpField, parseSmtpForm } from "@/lib/smtpRules";
 
@@ -119,4 +121,27 @@ export async function enviarCorreoPrueba(
     return { status: "error", message: describeMailError(error), to };
   }
   return { status: "sent", to };
+}
+
+export type KioskoActionResult =
+  | { ok: true }
+  | { ok: false; errors?: Partial<Record<KioskoField, string>>; message?: string };
+
+/** Registra o edita un kiosko: número y sede (vacía = sin sede). */
+export async function guardarKioskoAction(formData: FormData): Promise<KioskoActionResult> {
+  const session = await auth();
+  if (!session?.user) return { ok: false, message: "Tu sesión terminó. Vuelve a iniciar sesión para guardar." };
+
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id) || id <= 0) return { ok: false, message: "Este kiosko ya no existe. Recarga la página." };
+
+  const parsed = parseKioskoForm({ numero: formData.get("numero"), sedeId: formData.get("sedeId") ?? "" });
+  if (!parsed.ok) return { ok: false, errors: parsed.errors };
+
+  const result = await guardarKiosko(id, parsed.value);
+  if (!result.ok) return result;
+  revalidatePath("/admin/configuracion");
+  // Las tarjetas de sede cuentan sus kioskos.
+  revalidatePath("/admin/instituciones-y-sedes");
+  return { ok: true };
 }
