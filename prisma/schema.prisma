@@ -83,7 +83,12 @@ model AttendanceLog {
   tipo      String
   metodo    String
   confianza Float?
+  /// Origen: IP del kiosko en marcaciones por rostro o QR, "coordinacion" en las manuales.
+  /// Las filas anteriores a los kioskos identificados dicen "kiosko-1".
   deviceId  String
+  /// Kiosko desde el que se marcó. NULL en manuales y en filas anteriores a esta columna.
+  kioskoId  Int?
+  kiosko    Kiosko?  @relation(fields: [kioskoId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   marcadoEn DateTime @default(now())
 
   // Correcciones manuales: nada se borra. Anular marca la fila y corregir /
@@ -171,6 +176,24 @@ model Sede {
   horaCierre   String? @db.VarChar(5)
   activa       Boolean @default(true)
   usuarios     User[]
+  kioskos      Kiosko[]
+}
+
+// Kioskos de marcación. El servidor los identifica por la IP que reenvía el
+// proxy: aparecen solos al abrir /marcacion y coordinación les asigna número
+// y sede en Configuración. Sin número = «sin registrar» (puede marcar igual).
+model Kiosko {
+  id              Int             @id @default(autoincrement())
+  ip              String          @unique @db.VarChar(45)
+  /// Número que ve coordinación («Kiosko 2»). Su unicidad la valida kioskoService:
+  /// en SQL Server un UNIQUE sobre una columna opcional solo admite un NULL.
+  numero          Int?
+  sedeId          Int?
+  sede            Sede?           @relation(fields: [sedeId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  detectadoEn     DateTime        @default(now())
+  /// Última vez que el kiosko abrió /marcacion, avisó que sigue abierto o marcó.
+  ultimaActividad DateTime        @default(now())
+  marcaciones     AttendanceLog[]
 }
 
 // Envío masivo de carnets virtuales. Uno solo en-curso o pausado a la vez; los

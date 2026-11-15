@@ -4,11 +4,15 @@ import { ensureCarnetToken } from "@/lib/server/carnet";
 import { prisma } from "@/lib/server/prisma";
 import { POST } from "./route";
 
+// TEST-NET-2: rango reservado para documentación, nunca es un kiosko real.
+const KIOSKO_IP = "198.51.100.41";
+
+/** Como la manda el kiosko detrás del proxy. El `deviceId` del cliente ya no cuenta. */
 function buildRequest(qr: string): Request {
   return new Request("http://localhost/api/marcacion/qr", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ qr, deviceId: "kiosko-test" }),
+    headers: { "Content-Type": "application/json", "x-forwarded-for": KIOSKO_IP },
+    body: JSON.stringify({ qr, deviceId: "kiosko-falso" }),
   });
 }
 
@@ -32,6 +36,8 @@ afterEach(async () => {
 });
 
 afterAll(async () => {
+  await prisma.attendanceLog.deleteMany({ where: { userId } });
+  await prisma.kiosko.deleteMany({ where: { ip: KIOSKO_IP } });
   await prisma.carnetVirtual.deleteMany({ where: { userId } });
   await prisma.user.delete({ where: { id: userId } });
 });
@@ -43,7 +49,21 @@ describe("POST /api/marcacion/qr", () => {
 
     expect(body).toMatchObject({ matched: true, tipo: "IN", nombre: "Persona QR de Prueba" });
     const log = await prisma.attendanceLog.findFirstOrThrow({ where: { userId } });
-    expect(log).toMatchObject({ metodo: "qr", confianza: null, deviceId: "kiosko-test" });
+    const kiosko = await prisma.kiosko.findUniqueOrThrow({ where: { ip: KIOSKO_IP } });
+    expect(log).toMatchObject({ metodo: "qr", confianza: null, deviceId: KIOSKO_IP, kioskoId: kiosko.id });
+  });
+
+  it("marca aunque la petición no traiga IP, sin kiosko", async () => {
+    const response = await POST(
+      new Request("http://localhost/api/marcacion/qr", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ qr: carnetQrContent(token) }),
+      })
+    );
+    expect(await response.json()).toMatchObject({ matched: true, tipo: "IN" });
+    const log = await prisma.attendanceLog.findFirstOrThrow({ where: { userId } });
+    expect(log).toMatchObject({ deviceId: "sin-ip", kioskoId: null });
   });
 
   it("reutiliza el mismo token al pedirlo otra vez", async () => {

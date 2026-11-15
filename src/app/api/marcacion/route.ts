@@ -7,6 +7,7 @@ import {
 import { matchThresholdFor } from "@/lib/configRules";
 import { getConfig } from "@/lib/server/config";
 import { findMatch } from "@/lib/server/faceMatcher";
+import { origenMarcacion } from "@/lib/server/kioskoService";
 import { registrarMarcacion } from "@/lib/server/marcacionService";
 import { AFILIACION_INCLUDE } from "@/lib/server/usuarioService";
 import { prisma } from "@/lib/server/prisma";
@@ -17,13 +18,9 @@ const MAX_PHOTO_SIZE_BYTES = 2 * 1024 * 1024;
 export async function POST(request: Request) {
   const formData = await request.formData();
   const foto = formData.get("foto");
-  const deviceId = formData.get("deviceId");
 
-  if (!(foto instanceof Blob) || typeof deviceId !== "string") {
-    return NextResponse.json(
-      { error: "Falta la foto o el identificador del kiosko" },
-      { status: 400 }
-    );
+  if (!(foto instanceof Blob)) {
+    return NextResponse.json({ error: "Falta la foto" }, { status: 400 });
   }
 
   if (!ALLOWED_PHOTO_TYPES.has(foto.type)) {
@@ -52,6 +49,8 @@ export async function POST(request: Request) {
     throw error;
   }
 
+  // El kiosko lo identifica el servidor por su IP, no lo que diga el navegador.
+  const { deviceId, kioskoId } = await origenMarcacion(request.headers);
   const config = await getConfig();
   const match = await findMatch(descriptor, matchThresholdFor(config.exigenciaReconocimiento));
   if (!match) {
@@ -67,6 +66,6 @@ export async function POST(request: Request) {
     `[marcacion] Coincidencia: userId=${user.id} distance=${match.distance} deviceId=${deviceId}`
   );
   return NextResponse.json(
-    await registrarMarcacion(user, config, { metodo: "face", confianza: match.distance, deviceId })
+    await registrarMarcacion(user, config, { metodo: "face", confianza: match.distance, deviceId, kioskoId })
   );
 }

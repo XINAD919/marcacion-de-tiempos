@@ -39,7 +39,7 @@ describe("registrarMarcacion con marcaciones anuladas", () => {
     await prisma.attendanceLog.create({
       data: { userId, tipo: "IN", metodo: "face", deviceId: "t", marcadoEn: new Date(), anuladaEn: new Date(), motivoAnulacion: "prueba" },
     });
-    const result = await registrarMarcacion(user, DEFAULT_CONFIG, { metodo: "qr", confianza: null, deviceId: "t" });
+    const result = await registrarMarcacion(user, DEFAULT_CONFIG, { metodo: "qr", confianza: null, deviceId: "t", kioskoId: null });
     expect(result).toMatchObject({ matched: true, tipo: "IN" });
   });
 
@@ -56,7 +56,7 @@ describe("registrarMarcacion con marcaciones anuladas", () => {
       await prisma.attendanceLog.create({
         data: { userId, tipo: "OUT", metodo: "face", deviceId: "t", marcadoEn: hoy(14), anuladaEn: ahora, motivoAnulacion: "prueba" },
       });
-      const result = await registrarMarcacion(user, DEFAULT_CONFIG, { metodo: "qr", confianza: null, deviceId: "t" });
+      const result = await registrarMarcacion(user, DEFAULT_CONFIG, { metodo: "qr", confianza: null, deviceId: "t", kioskoId: null });
       expect(result).toMatchObject({ matched: true, tipo: "OUT" });
       expect((result as { acumuladoMs: number }).acumuladoMs).toBe(3 * HOUR);
     } finally {

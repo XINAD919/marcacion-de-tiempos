@@ -13,15 +13,23 @@ async function loadFixture(filename: string): Promise<Buffer> {
   return readFile(path.join(fixturesDir, filename));
 }
 
-function buildRequest(photo: Buffer, deviceId: string): Request {
+// TEST-NET-2: rango reservado para documentación, nunca es un kiosko real.
+const KIOSKO_IP = "198.51.100.40";
+
+/** Como la manda el kiosko detrás del proxy. El `deviceId` del cliente ya no cuenta. */
+function buildRequest(photo: Buffer): Request {
   const formData = new FormData();
   // `photo` is always backed by a real ArrayBuffer (it comes from fs readFile / Buffer.from
   // in this codebase, never a SharedArrayBuffer). TypeScript's declared `Buffer` type is
   // generic over the wider ArrayBufferLike, but the DOM `BlobPart` type requires the
   // concrete ArrayBuffer-backed form, so assert the narrower, always-true type here.
   formData.append("foto", new Blob([photo as Buffer<ArrayBuffer>], { type: "image/jpeg" }), "foto.jpg");
-  formData.append("deviceId", deviceId);
-  return new Request("http://localhost/api/marcacion", { method: "POST", body: formData });
+  formData.append("deviceId", "kiosko-falso");
+  return new Request("http://localhost/api/marcacion", {
+    method: "POST",
+    body: formData,
+    headers: { "x-forwarded-for": `10.0.0.99, ${KIOSKO_IP}` },
+  });
 }
 
 let userId = "";
@@ -103,6 +111,8 @@ afterAll(async () => {
     await prisma.configuracion.deleteMany({ where: { id: 1 } });
   }
   if (!userId) return;
+  await prisma.attendanceLog.deleteMany({ where: { userId } });
+  await prisma.kiosko.deleteMany({ where: { ip: KIOSKO_IP } });
   await prisma.faceEmbedding.deleteMany({ where: { userId } });
   await prisma.user.delete({ where: { id: userId } });
   await prisma.institucion.deleteMany({ where: { nombre: `Universidad de ${SUFIJO}` } });
@@ -113,7 +123,7 @@ describe("POST /api/marcacion", () => {
   it(
     "marca IN la primera vez que reconoce a un usuario enrolado",
     async () => {
-      const response = await POST(buildRequest(await loadFixture("persona-a-1.jpg"), "kiosko-test"));
+      const response = await POST(buildRequest(await loadFixture("persona-a-1.jpg")));
       const body = await response.json();
 
       expect(body.matched).toBe(true);
@@ -124,9 +134,22 @@ describe("POST /api/marcacion", () => {
   );
 
   it(
+    "identifica el kiosko por la IP que agregó el proxy, no por lo que manda el navegador",
+    async () => {
+      await POST(buildRequest(await loadFixture("persona-a-1.jpg")));
+
+      const kiosko = await prisma.kiosko.findUniqueOrThrow({ where: { ip: KIOSKO_IP } });
+      expect(kiosko.numero).toBeNull();
+      const log = await prisma.attendanceLog.findFirstOrThrow({ where: { userId } });
+      expect(log).toMatchObject({ deviceId: KIOSKO_IP, kioskoId: kiosko.id });
+    },
+    20000
+  );
+
+  it(
     "incluye la afiliación (institución · sede) para la pantalla de éxito del kiosko",
     async () => {
-      const response = await POST(buildRequest(await loadFixture("persona-a-1.jpg"), "kiosko-test"));
+      const response = await POST(buildRequest(await loadFixture("persona-a-1.jpg")));
       const body = await response.json();
 
       expect(body.afiliacion).toBe(`Universidad de ${SUFIJO} · Sede de ${SUFIJO}`);
@@ -162,7 +185,7 @@ describe("POST /api/marcacion", () => {
         ],
       });
 
-      const response = await POST(buildRequest(await loadFixture("persona-a-1.jpg"), "kiosko-test"));
+      const response = await POST(buildRequest(await loadFixture("persona-a-1.jpg")));
       const body = await response.json();
 
       expect(body.tipo).toBe("OUT");
@@ -184,7 +207,7 @@ describe("POST /api/marcacion", () => {
         data: { userId, tipo: "IN", metodo: "face", deviceId: "kiosko-test", marcadoEn: entrada },
       });
 
-      const response = await POST(buildRequest(await loadFixture("persona-a-1.jpg"), "kiosko-test"));
+      const response = await POST(buildRequest(await loadFixture("persona-a-1.jpg")));
       const body = await response.json();
 
       expect(body.bloqueado).toBe("salida-anticipada");
@@ -206,7 +229,7 @@ describe("POST /api/marcacion", () => {
       await prisma.user.update({ where: { id: userId }, data: { horaInicio: hhmm(inicio) } });
       const esperado = Math.floor((ahora.getTime() - new Date(inicio).setSeconds(0, 0)) / 60_000);
 
-      const response = await POST(buildRequest(await loadFixture("persona-a-1.jpg"), "kiosko-test"));
+      const response = await POST(buildRequest(await loadFixture("persona-a-1.jpg")));
       const body = await response.json();
 
       expect(body.tipo).toBe("IN");
@@ -224,7 +247,7 @@ describe("POST /api/marcacion", () => {
     "sin coincidencia informa cuántos intentos hay antes de ofrecer el QR",
     async () => {
       await setConfig({ intentosAntesQr: 5 });
-      const response = await POST(buildRequest(await loadFixture("persona-b-1.jpg"), "kiosko-test"));
+      const response = await POST(buildRequest(await loadFixture("persona-b-1.jpg")));
       expect(await response.json()).toEqual({ matched: false, intentosAntesQr: 5 });
     },
     20000
@@ -233,7 +256,7 @@ describe("POST /api/marcacion", () => {
   it(
     "responde matched:false para un rostro no enrolado",
     async () => {
-      const response = await POST(buildRequest(await loadFixture("persona-b-1.jpg"), "kiosko-test"));
+      const response = await POST(buildRequest(await loadFixture("persona-b-1.jpg")));
       const body = await response.json();
 
       expect(body.matched).toBe(false);
