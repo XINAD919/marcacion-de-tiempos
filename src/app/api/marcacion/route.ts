@@ -50,8 +50,7 @@ export async function POST(request: Request) {
   }
 
   // El kiosko lo identifica el servidor por su IP, no lo que diga el navegador.
-  const { deviceId, kioskoId } = await origenMarcacion(request.headers);
-  const config = await getConfig();
+  const [{ deviceId, kioskoId }, config] = await Promise.all([origenMarcacion(request.headers), getConfig()]);
   const match = await findMatch(descriptor, matchThresholdFor(config.exigenciaReconocimiento));
   if (!match) {
     console.info(
