@@ -25,6 +25,11 @@ describe("clientIp", () => {
     expect(clientIp(headers("::FFFF:192.168.1.23"))).toBe("192.168.1.23");
   });
 
+  it("quita el identificador de zona de una IPv6 local (fe80::1%12)", () => {
+    expect(clientIp(headers("fe80::1%12"))).toBe("fe80::1");
+    expect(clientIp(headers("[fe80::1%eth0]:54012"))).toBe("fe80::1");
+  });
+
   it("deja IPv6 tal cual, en minúsculas", () => {
     expect(clientIp(headers("::1"))).toBe("::1");
     expect(clientIp(headers("FE80::1"))).toBe("fe80::1");

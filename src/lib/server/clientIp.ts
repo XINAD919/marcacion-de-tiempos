@@ -1,7 +1,9 @@
 const MAX_IP_LENGTH = 45; // la forma más larga de una IPv6 escrita
 const IP_CHARS = /^[0-9a-f:.]+$/;
 const IPV4_WITH_PORT = /^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/;
-const BRACKETED_IPV6 = /^\[([0-9a-f:.]+)\](?::\d+)?$/;
+const BRACKETED_IPV6 = /^\[([0-9a-f:.]+)(?:%[^\]]*)?\](?::\d+)?$/;
+// Identificador de zona de una IPv6 local («fe80::1%12»): no identifica al equipo.
+const ZONE_ID = /^([0-9a-f:.]*:[0-9a-f:.]*)%[\w.-]+$/;
 const IPV4_MAPPED = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/;
 
 /**
@@ -23,6 +25,7 @@ export function clientIp(headers: Headers): string | null {
   const ip =
     BRACKETED_IPV6.exec(last)?.[1] ??
     IPV4_WITH_PORT.exec(last)?.[1] ??
+    ZONE_ID.exec(last)?.[1] ??
     last;
   const normalized = IPV4_MAPPED.exec(ip)?.[1] ?? ip;
 
