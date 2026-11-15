@@ -4,7 +4,8 @@ import Image from "next/image";
 import { formatClock, formatLongDate } from "@/lib/client/kioskoFormat";
 import { useNow } from "./use-now";
 
-export function KioskoHeader() {
+/** `ubicacion`: «Sede Centro · Punto 2» (maqueta 1c); `null` en un kiosko sin registrar. */
+export function KioskoHeader({ ubicacion }: { ubicacion: string | null }) {
   const now = useNow();
   const clock = now === null ? null : formatClock(new Date(now));
 
@@ -32,6 +33,11 @@ export function KioskoHeader() {
         <p className="ktext-13 mt-4 font-medium tracking-[0.1em] text-white/60">
           {now === null ? " " : formatLongDate(new Date(now))}
         </p>
+        {ubicacion && (
+          <p className="ktext-13 mt-4 font-semibold tracking-[0.18em] text-white/60 uppercase">
+            {ubicacion}
+          </p>
+        )}
       </div>
     </header>
   );

@@ -10,6 +10,20 @@ test("la página de marcación carga la cámara y muestra el estado del óvalo",
   );
 });
 
+test("el kiosko avisa al servidor que está abierto al cargar", async ({ page }) => {
+  // No se revisa la base: el equipo de desarrollo es en sí mismo un kiosko válido.
+  const aviso = page.waitForRequest(
+    (request) => request.method() === "POST" && new URL(request.url()).pathname === "/api/marcacion/kiosko"
+  );
+  await page.goto("/marcacion");
+
+  const response = await (await aviso).response();
+  expect(response?.ok()).toBe(true);
+  const identidad = (await response?.json()) as { numero: unknown; sede: unknown };
+  expect(identidad.numero === null || typeof identidad.numero === "number").toBe(true);
+  expect(identidad.sede === null || typeof identidad.sede === "string").toBe(true);
+});
+
 test("el kiosko no muestra ningún control de administración", async ({ page }) => {
   await page.goto("/marcacion");
 

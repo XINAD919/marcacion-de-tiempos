@@ -4,7 +4,9 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TIPO_INSTITUCION_LABEL } from "@/lib/catalogo/institucion";
 import { formatHorario } from "@/lib/catalogo/sede";
+import { textoKioskosSede } from "@/lib/kioskoConteo";
 import { type SedeConConteo, listCatalogoConConteos } from "@/lib/server/catalogoService";
+import { conteoKioskosPorSede } from "@/lib/server/kioskoService";
 import { cn } from "@/lib/utils";
 import { InstitucionDialog } from "./institucion-dialog";
 import { SedeDialog } from "./sede-dialog";
@@ -16,7 +18,13 @@ const numberFormat = new Intl.NumberFormat("es-CO");
 // .62 y no .55: a 11,5 px el .55 de la maqueta no llega a 4,5:1 sobre blanco.
 const LABEL = "text-[11.5px] font-semibold tracking-[.08em] text-navy/62 uppercase";
 
-function SedeCard({ sede }: { sede: SedeConConteo }) {
+function SedeCard({
+  sede,
+  kioskos,
+}: {
+  sede: SedeConConteo;
+  kioskos: { total: number; enLinea: number } | undefined;
+}) {
   return (
     <article
       className={cn(
@@ -49,6 +57,12 @@ function SedeCard({ sede }: { sede: SedeConConteo }) {
             {formatHorario(sede.horaApertura, sede.horaCierre)}
           </dd>
         </div>
+        <div>
+          <dt className={LABEL}>Kioskos</dt>
+          <dd className="mt-2 text-[15px] leading-[1.3] font-semibold text-navy tabular-nums">
+            {textoKioskosSede(kioskos)}
+          </dd>
+        </div>
       </dl>
     </article>
   );
@@ -59,7 +73,10 @@ function Vacio({ children }: { children: React.ReactNode }) {
 }
 
 export default async function InstitucionesYSedesPage() {
-  const { instituciones, sedes } = await listCatalogoConConteos();
+  const [{ instituciones, sedes }, kioskosPorSede] = await Promise.all([
+    listCatalogoConConteos(),
+    conteoKioskosPorSede(),
+  ]);
 
   return (
     <>
@@ -87,7 +104,7 @@ export default async function InstitucionesYSedesPage() {
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4.5">
               {sedes.map((sede) => (
                 <li key={sede.id}>
-                  <SedeCard sede={sede} />
+                  <SedeCard sede={sede} kioskos={kioskosPorSede.get(sede.id)} />
                 </li>
               ))}
             </ul>

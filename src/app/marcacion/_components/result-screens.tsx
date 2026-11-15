@@ -15,13 +15,15 @@ type SalidaAnticipada = Extract<MarcacionResult, { kind: "salida-anticipada" }>;
 interface ScreenProps {
   photoUrl: string | null;
   deadline: number;
+  /** «Sede Centro · Punto 2» (maqueta 1c/1d); sin registrar, en su lugar va la fecha. */
+  ubicacion: string | null;
 }
 
 // Sobre verde y rojo el texto va en blanco pleno: AGENTS.md prohíbe texto con
 // opacidad reducida sobre un color de acento. La jerarquía se da con tamaño y peso.
 
 /** 1c — Entrada registrada: el verde toma toda la pantalla. */
-export function EntradaScreen({ result, photoUrl, deadline }: ScreenProps & { result: Entrada }) {
+export function EntradaScreen({ result, photoUrl, deadline, ubicacion }: ScreenProps & { result: Entrada }) {
   const seconds = useSecondsLeft(deadline);
   const clock = formatClock(result.hora);
 
@@ -33,7 +35,9 @@ export function EntradaScreen({ result, photoUrl, deadline }: ScreenProps & { re
     >
       <div className="flex items-center justify-between px-36 py-22">
         <span className="ktext-13 font-bold tracking-[0.24em]">BANCO DE ALIMENTOS</span>
-        <span className="ktext-15 font-semibold tracking-[0.08em]">{formatLongDate(result.hora)}</span>
+        <span className="ktext-15 font-semibold tracking-[0.08em] uppercase">
+          {ubicacion ?? formatLongDate(result.hora)}
+        </span>
       </div>
 
       <div className="flex min-h-0 flex-1 items-center gap-52 px-60">
@@ -80,7 +84,7 @@ export function EntradaScreen({ result, photoUrl, deadline }: ScreenProps & { re
 }
 
 /** 1d — Salida registrada: tarjeta sobre la cámara con jornada y acumulado. */
-export function SalidaScreen({ result, photoUrl, deadline }: ScreenProps & { result: Salida }) {
+export function SalidaScreen({ result, photoUrl, deadline, ubicacion }: ScreenProps & { result: Salida }) {
   const seconds = useSecondsLeft(deadline);
   const clock = formatClock(result.hora);
 
@@ -96,8 +100,8 @@ export function SalidaScreen({ result, photoUrl, deadline }: ScreenProps & { res
       <div className="w-1000 max-w-[94%] overflow-hidden rounded-[calc(14*var(--u))] bg-bone text-navy shadow-[0_30px_80px_rgb(0_0_0/0.45)]">
         <div className="flex items-center justify-between bg-navy px-34 py-18 text-white">
           <p className="ktext-22 font-bold tracking-[0.08em]">SALIDA REGISTRADA</p>
-          <p className="ktext-16 font-semibold tracking-[0.06em] text-white/70">
-            {formatLongDate(result.hora)}
+          <p className="ktext-16 font-semibold tracking-[0.06em] text-white/70 uppercase">
+            {ubicacion ?? formatLongDate(result.hora)}
           </p>
         </div>
 
