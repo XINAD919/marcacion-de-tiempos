@@ -16,8 +16,9 @@ Anti-goals: no deletion of kiosk rows; attendance logs untouched; no change to h
 
 | ID | Specs | Route | Status | Commit |
 |---|---|---|---|---|
-| T1 | S1 S2: migration `Kiosko.dadoDeBajaEn`, kioskoService (darDeBaja, reaparición in identificarKiosko, exclusions in listKioskos / guardarKiosko uniqueness / conteoKioskosPorSede), action + UI + tests + e2e + AGENTS.md | delegated (writer trigger b: long-session context backstop of the parent) · Risk item 1 (migration) | pending | |
+| T1 | S1 S2: migration `Kiosko.dadoDeBajaEn`, kioskoService (darDeBaja, reaparición in identificarKiosko, exclusions in listKioskos / guardarKiosko uniqueness / conteoKioskosPorSede), action + UI + tests + e2e + AGENTS.md | delegated (writer trigger b: long-session context backstop of the parent) · Risk item 1 (migration) | done (RED 8 failed `darDeBajaKiosko is not a function` → GREEN 21/21; full suite 575/575; tsc, lint, build OK; e2e 5/5 on a fresh `next start` — the user's running `pnpm dev` holds the old Prisma client; react-doctor: only the documented kiosk `no-fetch-in-effect`) | see T1 commit |
 
 ## Log
 
 - L1 (2026-11-14, user): «siii lo veo necesario» (to the pending item «Dar de baja kioskos que ya no existen»).
+- L2: Writer choices: a kiosk dado de baja keeps its number on the row (shown in «Dados de baja», free for others, cleared only on reappearance); baja and reappearance use conditional `updateMany` so concurrent requests are safe. Parent spot check: kioskoService + marcación routes 37/37; migration = one `ALTER TABLE … ADD [dadoDeBajaEn] DATETIME2`.

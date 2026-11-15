@@ -4,8 +4,16 @@ import { opcionesVisibles } from "@/lib/catalogo/nombres";
 import type { SedeOpcion } from "@/lib/catalogo/sede";
 import { textoUltimaActividad } from "@/lib/kioskoTiempo";
 import { nombreKiosko } from "@/lib/kioskos";
-import type { KioskoFila } from "@/lib/server/kioskoService";
+import type { KioskoDadoDeBaja, KioskoFila } from "@/lib/server/kioskoService";
+import { DarDeBajaDialog } from "./dar-de-baja-dialog";
 import { KioskoDialog } from "./kiosko-dialog";
+
+const fechaBaja = new Intl.DateTimeFormat("es-CO", {
+  timeZone: "America/Bogota",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
@@ -16,7 +24,18 @@ function avisoSinRegistrar(n: number): string {
 }
 
 /** Configuración › Kioskos: los equipos de marcación que se han detectado. */
-export function KioskosPanel({ kioskos, sedes, ahora }: { kioskos: KioskoFila[]; sedes: SedeOpcion[]; ahora: Date }) {
+export function KioskosPanel({
+  kioskos,
+  dadosDeBaja,
+  sedes,
+  ahora,
+}: {
+  /** Solo los activos: los dados de baja no cuentan. */
+  kioskos: KioskoFila[];
+  dadosDeBaja: KioskoDadoDeBaja[];
+  sedes: SedeOpcion[];
+  ahora: Date;
+}) {
   const enLinea = kioskos.filter((kiosko) => kiosko.enLinea).length;
   const sinRegistrar = kioskos.filter((kiosko) => kiosko.numero === null).length;
 
@@ -83,19 +102,41 @@ export function KioskosPanel({ kioskos, sedes, ahora }: { kioskos: KioskoFila[];
                   </div>
                 </TableCell>
                 <TableCell className="text-right">
-                  <KioskoDialog
-                    kiosko={kiosko}
-                    sedes={opcionesVisibles(sedes, kiosko.sedeId).map((sede) => ({
-                      value: String(sede.id),
-                      label: sede.nombre,
-                      meta: sede.activa ? undefined : "inactiva",
-                    }))}
-                  />
+                  <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+                    <KioskoDialog
+                      kiosko={kiosko}
+                      sedes={opcionesVisibles(sedes, kiosko.sedeId).map((sede) => ({
+                        value: String(sede.id),
+                        label: sede.nombre,
+                        meta: sede.activa ? undefined : "inactiva",
+                      }))}
+                    />
+                    <DarDeBajaDialog kiosko={kiosko} />
+                  </div>
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
+      )}
+
+      {dadosDeBaja.length > 0 && (
+        <div className="border-t border-navy/10 bg-bone-2 px-6 py-4">
+          <h3 id="kioskos-baja-titulo" className="text-[11.5px] font-semibold tracking-[.08em] text-navy/70 uppercase">
+            Dados de baja
+          </h3>
+          <ul aria-labelledby="kioskos-baja-titulo" className="mt-2 flex flex-col gap-1.5">
+            {dadosDeBaja.map((kiosko) => (
+              <li key={kiosko.id} className="flex flex-wrap gap-x-3 gap-y-0.5 text-[13.5px] text-navy/75 tabular-nums">
+                <span className="font-medium text-navy">
+                  {kiosko.numero === null ? "Sin registrar" : nombreKiosko(kiosko.numero)}
+                </span>
+                <span>{kiosko.ip}</span>
+                <span>Dado de baja el {fechaBaja.format(new Date(kiosko.dadoDeBajaEn))}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   );

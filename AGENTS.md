@@ -168,14 +168,17 @@ src/
 - `sede`: id, nombre (único), direccion, hora_apertura / hora_cierre ("HH:mm", horario por
   defecto de sus practicantes), activa. No se borra: se inactiva.
 - `face_embeddings`: id, user_id (FK), embedding (VARBINARY), modelo, fecha_captura
-- `kiosko`: id, ip (única), numero (opcional; único entre kioskos, lo valida `kioskoService` porque en
-  SQL Server un `UNIQUE` sobre columna opcional solo admite un `NULL`), sede_id (FK opcional),
-  detectado_en, ultima_actividad. El servidor identifica el kiosko por la IP (`clientIp`: última
+- `kiosko`: id, ip (única), numero (opcional; único entre kioskos activos, lo valida `kioskoService`
+  porque en SQL Server un `UNIQUE` sobre columna opcional solo admite un `NULL`), sede_id (FK opcional),
+  detectado_en, ultima_actividad, dado_de_baja_en (opcional). El servidor identifica el kiosko por la IP (`clientIp`: última
   entrada de `x-forwarded-for`, la que agrega el proxy); una IP nueva crea un kiosko «sin registrar»
   y coordinación le asigna número y sede en Configuración › Kioskos. Un kiosko sin registrar **marca
   igual** y Configuración avisa (decisión de la cliente: «permitir y avisar»). El kiosko avisa cada
   minuto (`POST /api/marcacion/kiosko`); «en línea» = actividad en los últimos 3 min.
-  Requiere IP fija o reservada por kiosko. No se borran.
+  Requiere IP fija o reservada por kiosko. No se borran: «Dar de baja» llena `dado_de_baja_en`, el
+  kiosko sale de la tabla, del conteo, del aviso y de las tarjetas de sede, y su número queda libre.
+  Si esa IP vuelve a pedir algo (aviso o marcación), reaparece como kiosko nuevo sin registrar: se
+  limpian `dado_de_baja_en`, número y sede, y `detectado_en` pasa a ese momento. Nunca bloquea marcar.
 - `attendance_logs`: id, user_id (FK), tipo (IN/OUT), metodo (face/qr/manual), confianza, device_id
   (IP del kiosko en rostro/QR, `"coordinacion"` en manuales, `"sin-ip"` si la petición no trajo IP;
   las filas anteriores dicen `"kiosko-1"`), kiosko_id (FK opcional; NULL en manuales, en filas
@@ -401,8 +404,8 @@ Escala por contexto:
 - [x] Catálogo de Instituciones y sedes (4f): desplegables en formulario y filtros; la
       importación valida contra el catálogo
 - [x] Estado de los kioskos en las tarjetas de sede (4f): cuántos tiene y cuántos están en línea
-- [ ] Dar de baja kioskos que ya no existen (hoy un kiosko reemplazado queda «sin conexión» con su
-      número; no hay forma de liberarlo)
+- [x] Dar de baja kioskos que ya no existen: Configuración › Kioskos › «Dar de baja» libera el número;
+      los dados de baja se listan aparte y reaparecen sin registrar si su IP vuelve
 - [ ] Fusionar instituciones o sedes duplicadas (reasignar sus usuarios) cuando haya datos reales
 - [ ] Días de atención de la sede (la maqueta muestra L–V / L–S)
 - [x] Reportes por institución y sede (módulo 3): `/admin/reportes/consolidado`, con las horas

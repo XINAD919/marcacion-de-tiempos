@@ -193,6 +193,9 @@ model Kiosko {
   detectadoEn     DateTime        @default(now())
   /// Última vez que el kiosko abrió /marcacion, avisó que sigue abierto o marcó.
   ultimaActividad DateTime        @default(now())
+  /// Coordinación lo dio de baja: no cuenta y su número queda libre. La fila no se
+  /// borra (la referencian las marcaciones); si la IP vuelve, reaparece sin registrar.
+  dadoDeBajaEn    DateTime?
   marcaciones     AttendanceLog[]
 }
 

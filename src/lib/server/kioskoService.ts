@@ -19,6 +19,9 @@ const IDENTIDAD_SELECT = {
 /**
  * Kiosko de esa IP (lo crea «sin registrar» si es la primera vez) y anota su
  * actividad. Lo llaman las marcaciones y el aviso periódico del kiosko.
+ *
+ * Si coordinación lo había dado de baja, vuelve como uno nuevo sin registrar:
+ * sin número ni sede (el número pudo pasar a otro kiosko) y detectado ahora.
  */
 export async function identificarKiosko(ip: string, ahora = new Date()): Promise<KioskoIdentidad> {
   const tocar = () =>
@@ -26,7 +29,7 @@ export async function identificarKiosko(ip: string, ahora = new Date()): Promise
       where: { ip },
       create: { ip, detectadoEn: ahora, ultimaActividad: ahora },
       update: { ultimaActividad: ahora },
-      select: IDENTIDAD_SELECT,
+      select: { ...IDENTIDAD_SELECT, dadoDeBajaEn: true },
     });
 
   let fila;
@@ -37,6 +40,16 @@ export async function identificarKiosko(ip: string, ahora = new Date()): Promise
     // UNIQUE de la IP. Para entonces la fila ya existe y basta con actualizarla.
     if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")) throw error;
     fila = await tocar();
+  }
+
+  if (fila.dadoDeBajaEn !== null) {
+    // Condicionado a que siga dado de baja: si dos peticiones llegan a la vez,
+    // o coordinación ya lo registró de nuevo, la segunda no borra nada.
+    await prisma.kiosko.updateMany({
+      where: { id: fila.id, dadoDeBajaEn: { not: null } },
+      data: { dadoDeBajaEn: null, numero: null, sedeId: null, detectadoEn: ahora, ultimaActividad: ahora },
+    });
+    return { id: fila.id, numero: null, sede: null };
   }
   return { id: fila.id, numero: fila.numero, sede: fila.sede?.nombre ?? null };
 }
@@ -74,9 +87,15 @@ export interface KioskoFila {
   enLinea: boolean;
 }
 
-/** Registrados por número; después los sin registrar, el más reciente primero. */
+/**
+ * Kioskos activos (no dados de baja): registrados por número; después los sin
+ * registrar, el más reciente primero.
+ */
 export async function listKioskos(ahora = new Date()): Promise<KioskoFila[]> {
-  const filas = await prisma.kiosko.findMany({ include: { sede: { select: { nombre: true } } } });
+  const filas = await prisma.kiosko.findMany({
+    where: { dadoDeBajaEn: null },
+    include: { sede: { select: { nombre: true } } },
+  });
   return filas
     .toSorted((a, b) => {
       if (a.numero !== null && b.numero !== null) return a.numero - b.numero;
@@ -96,19 +115,47 @@ export async function listKioskos(ahora = new Date()): Promise<KioskoFila[]> {
     }));
 }
 
+export interface KioskoDadoDeBaja {
+  id: number;
+  ip: string;
+  /** El número que tenía cuando se dio de baja (ya puede tenerlo otro kiosko). */
+  numero: number | null;
+  /** ISO: viaja tal cual a componentes de cliente. */
+  dadoDeBajaEn: string;
+}
+
+/** Kioskos dados de baja, el más reciente primero. Solo para consulta. */
+export async function listKioskosDadosDeBaja(): Promise<KioskoDadoDeBaja[]> {
+  const filas = await prisma.kiosko.findMany({
+    where: { dadoDeBajaEn: { not: null } },
+    select: { id: true, ip: true, numero: true, dadoDeBajaEn: true },
+    orderBy: [{ dadoDeBajaEn: "desc" }, { id: "desc" }],
+  });
+  return filas.map((fila) => ({
+    id: fila.id,
+    ip: fila.ip,
+    numero: fila.numero,
+    // El filtro garantiza la fecha; el tipo de Prisma no lo sabe.
+    dadoDeBajaEn: (fila.dadoDeBajaEn ?? new Date(0)).toISOString(),
+  }));
+}
+
+const KIOSKO_YA_NO_EXISTE = "Este kiosko ya no existe. Recarga la página.";
+
 export type GuardarKioskoResult =
   | { ok: true }
   | { ok: false; errors: Partial<Record<KioskoField, string>> }
   | { ok: false; message: string };
 
-/** Asigna número y sede. El número no se repite entre kioskos. */
+/** Asigna número y sede. El número no se repite entre kioskos activos. */
 export async function guardarKiosko(id: number, values: KioskoValues): Promise<GuardarKioskoResult> {
-  const kiosko = await prisma.kiosko.findUnique({ where: { id }, select: { sedeId: true } });
-  if (!kiosko) return { ok: false, message: "Este kiosko ya no existe. Recarga la página." };
+  const kiosko = await prisma.kiosko.findUnique({ where: { id }, select: { sedeId: true, dadoDeBajaEn: true } });
+  if (!kiosko || kiosko.dadoDeBajaEn !== null) return { ok: false, message: KIOSKO_YA_NO_EXISTE };
 
   const errors: Partial<Record<KioskoField, string>> = {};
+  // Un kiosko dado de baja deja libre su número.
   const repetido = await prisma.kiosko.findFirst({
-    where: { numero: values.numero, id: { not: id } },
+    where: { numero: values.numero, id: { not: id }, dadoDeBajaEn: null },
     select: { id: true },
   });
   if (repetido) errors.numero = `Ya hay un kiosko con el número ${values.numero}.`;
@@ -124,10 +171,10 @@ export async function guardarKiosko(id: number, values: KioskoValues): Promise<G
   return { ok: true };
 }
 
-/** Kioskos registrados por sede, con cuántos están en línea (una sola consulta). */
+/** Kioskos registrados y activos por sede, con cuántos están en línea (una sola consulta). */
 export async function conteoKioskosPorSede(ahora = new Date()): Promise<Map<number, { total: number; enLinea: number }>> {
   const filas = await prisma.kiosko.findMany({
-    where: { numero: { not: null }, sedeId: { not: null } },
+    where: { numero: { not: null }, sedeId: { not: null }, dadoDeBajaEn: null },
     select: { sedeId: true, ultimaActividad: true },
   });
   const conteo = new Map<number, { total: number; enLinea: number }>();
@@ -139,4 +186,18 @@ export async function conteoKioskosPorSede(ahora = new Date()): Promise<Map<numb
     conteo.set(fila.sedeId, actual);
   }
   return conteo;
+}
+
+export type DarDeBajaKioskoResult = { ok: true } | { ok: false; message: string };
+
+/**
+ * Da de baja un kiosko que ya no existe: deja de contar y su número queda
+ * libre. La fila no se borra (la referencian sus marcaciones). Darlo de baja
+ * otra vez no cambia la fecha.
+ */
+export async function darDeBajaKiosko(id: number, ahora = new Date()): Promise<DarDeBajaKioskoResult> {
+  const { count } = await prisma.kiosko.updateMany({ where: { id, dadoDeBajaEn: null }, data: { dadoDeBajaEn: ahora } });
+  if (count > 0) return { ok: true };
+  const existe = await prisma.kiosko.findUnique({ where: { id }, select: { id: true } });
+  return existe ? { ok: true } : { ok: false, message: KIOSKO_YA_NO_EXISTE };
 }

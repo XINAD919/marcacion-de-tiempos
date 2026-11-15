@@ -5,7 +5,7 @@ import { type ConfigField, parseConfigForm } from "@/lib/configRules";
 import { type KioskoField, parseKioskoForm } from "@/lib/kioskos";
 import { auth } from "@/lib/server/auth";
 import { saveConfig } from "@/lib/server/config";
-import { guardarKiosko } from "@/lib/server/kioskoService";
+import { darDeBajaKiosko, guardarKiosko } from "@/lib/server/kioskoService";
 import { describeMailError, getSmtpSettings, saveSmtpSettings, sendTestMail } from "@/lib/server/mailer";
 import { type SmtpField, parseSmtpForm } from "@/lib/smtpRules";
 
@@ -139,6 +139,22 @@ export async function guardarKioskoAction(formData: FormData): Promise<KioskoAct
   if (!parsed.ok) return { ok: false, errors: parsed.errors };
 
   const result = await guardarKiosko(id, parsed.value);
+  if (!result.ok) return result;
+  revalidatePath("/admin/configuracion");
+  // Las tarjetas de sede cuentan sus kioskos.
+  revalidatePath("/admin/instituciones-y-sedes");
+  return { ok: true };
+}
+
+/** Da de baja un kiosko que ya no existe: deja de contar y su número queda libre. */
+export async function darDeBajaKioskoAction(formData: FormData): Promise<{ ok: true } | { ok: false; message: string }> {
+  const session = await auth();
+  if (!session?.user) return { ok: false, message: "Tu sesión terminó. Vuelve a iniciar sesión para guardar." };
+
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id) || id <= 0) return { ok: false, message: "Este kiosko ya no existe. Recarga la página." };
+
+  const result = await darDeBajaKiosko(id);
   if (!result.ok) return result;
   revalidatePath("/admin/configuracion");
   // Las tarjetas de sede cuentan sus kioskos.

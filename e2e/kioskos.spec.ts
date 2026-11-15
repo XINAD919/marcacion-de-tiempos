@@ -29,7 +29,7 @@ test("registra un kiosko detectado desde Configuración", async ({ page }) => {
   await prisma.kiosko.upsert({
     where: { ip: IP },
     create: { ip: IP, detectadoEn: ahora, ultimaActividad: ahora },
-    update: { numero: null, sedeId: null, ultimaActividad: ahora },
+    update: { numero: null, sedeId: null, ultimaActividad: ahora, dadoDeBajaEn: null },
   });
 
   await page.goto("/login");
@@ -70,4 +70,22 @@ test("registra un kiosko detectado desde Configuración", async ({ page }) => {
   const guardado = await prisma.kiosko.findUnique({ where: { ip: IP }, include: { sede: true } });
   expect(guardado?.numero).toBe(NUMERO);
   expect(guardado?.sede?.nombre).toBe(SEDE);
+
+  // Dar de baja: sale de la tabla y queda en «Dados de baja», sin borrar la fila.
+  await fila.getByRole("button", { name: `Dar de baja Kiosko ${NUMERO}` }).click();
+  const confirmacion = page.getByRole("dialog");
+  await expect(confirmacion).toContainText("Deja de contar y su número queda libre.");
+  await confirmacion.getByRole("button", { name: "Dar de baja" }).click();
+  await expect(page.getByText("Kiosko dado de baja.")).toBeVisible();
+  await expect(confirmacion).toBeHidden();
+
+  await expect(seccion.getByRole("row").filter({ hasText: IP })).toHaveCount(0);
+  const dadosDeBaja = seccion.getByRole("list", { name: "Dados de baja" });
+  const item = dadosDeBaja.getByRole("listitem").filter({ hasText: IP });
+  await expect(item).toContainText(`Kiosko ${NUMERO}`);
+  await expect(item).toContainText("Dado de baja el");
+
+  const retirado = await prisma.kiosko.findUnique({ where: { ip: IP } });
+  expect(retirado?.dadoDeBajaEn).not.toBeNull();
+  expect(retirado?.numero).toBe(NUMERO);
 });
