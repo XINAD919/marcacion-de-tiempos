@@ -109,16 +109,22 @@ En PowerShell como administrador:
 ```powershell
 $appcmd = "$env:windir\system32\inetsrv\appcmd.exe"
 
-# Habilitar el proxy de ARR a nivel de servidor (timeout de 10 minutos)
-& $appcmd set config -section:system.webServer/proxy /enabled:"True" /timeout:"00:10:00" /preserveHostHeader:"True" /commit:apphost
+# Habilitar el proxy de ARR a nivel de servidor (timeout de 10 minutos) y reenviar la IP real
+# del kiosko en X-Forwarded-For, sin el puerto: la aplicación reconoce cada kiosko por su IP.
+& $appcmd set config -section:system.webServer/proxy /enabled:"True" /timeout:"00:10:00" /preserveHostHeader:"True" /xForwardedForHeaderName:"X-Forwarded-For" /includePortInXForwardedFor:"False" /commit:apphost
 
 # Permitir que el web.config fije X-Forwarded-Proto
 & $appcmd set config -section:system.webServer/rewrite/allowedServerVariables /+"[name='HTTP_X_FORWARDED_PROTO']" /commit:apphost
 ```
 
 Lo mismo se puede hacer en el Administrador de IIS: servidor → *Application Request Routing
-Cache* → *Server Proxy Settings* → *Enable proxy*; y servidor → *URL Rewrite* → *View Server
-Variables* → *Add* `HTTP_X_FORWARDED_PROTO`.
+Cache* → *Server Proxy Settings* → *Enable proxy*, *Preserve client IP in the following header:*
+`X-Forwarded-For` marcado y *Include TCP port from client IP* desmarcado (si quedara marcado, la
+aplicación quita el puerto igual); y servidor → *URL Rewrite* → *View Server Variables* → *Add*
+`HTTP_X_FORWARDED_PROTO`.
+
+Si en *Configuración › Kioskos* todos los kioskos aparecen con la IP `127.0.0.1`, ARR no está
+reenviando `X-Forwarded-For`: revisar este paso.
 
 Crear la carpeta del sitio y copiar el `web.config`:
 
