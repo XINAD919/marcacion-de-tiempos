@@ -12,6 +12,16 @@ export function nombreKiosko(numero: number | null): string {
   return numero === null ? "Sin registrar" : `Kiosko ${numero}`;
 }
 
+/**
+ * Texto del kiosko en su propia pantalla (maqueta 1c: «SEDE CENTRO · PUNTO 2»;
+ * las mayúsculas las pone el estilo). Un kiosko sin registrar no muestra nada.
+ */
+export function ubicacionKiosko(identidad: { numero: number | null; sede: string | null } | null): string | null {
+  if (identidad?.numero == null) return null;
+  const punto = `Punto ${identidad.numero}`;
+  return identidad.sede ? `${identidad.sede} · ${punto}` : punto;
+}
+
 export interface KioskoValues {
   numero: number;
   sedeId: number | null;

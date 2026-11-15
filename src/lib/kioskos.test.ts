@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EN_LINEA_MS, estaEnLinea, nombreKiosko, parseKioskoForm } from "./kioskos";
+import { EN_LINEA_MS, estaEnLinea, nombreKiosko, parseKioskoForm, ubicacionKiosko } from "./kioskos";
 
 describe("estaEnLinea", () => {
   const ahora = new Date("2026-11-14T10:00:00Z");
@@ -19,6 +19,18 @@ describe("nombreKiosko", () => {
   it("nombra el kiosko por su número, o «Sin registrar»", () => {
     expect(nombreKiosko(2)).toBe("Kiosko 2");
     expect(nombreKiosko(null)).toBe("Sin registrar");
+  });
+});
+
+describe("ubicacionKiosko", () => {
+  it("dice sede y punto como la maqueta 1c, o solo el punto si no tiene sede", () => {
+    expect(ubicacionKiosko({ numero: 2, sede: "Sede Centro" })).toBe("Sede Centro · Punto 2");
+    expect(ubicacionKiosko({ numero: 2, sede: null })).toBe("Punto 2");
+  });
+
+  it("no dice nada de un kiosko sin registrar", () => {
+    expect(ubicacionKiosko({ numero: null, sede: "Sede Centro" })).toBeNull();
+    expect(ubicacionKiosko(null)).toBeNull();
   });
 });
 

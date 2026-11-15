@@ -52,8 +52,14 @@ export const ORIGEN_SIN_IP = "sin-ip";
 export async function origenMarcacion(headers: Headers): Promise<{ deviceId: string; kioskoId: number | null }> {
   const ip = clientIp(headers);
   if (!ip) return { deviceId: ORIGEN_SIN_IP, kioskoId: null };
-  const kiosko = await identificarKiosko(ip);
-  return { deviceId: ip, kioskoId: kiosko.id };
+  try {
+    const kiosko = await identificarKiosko(ip);
+    return { deviceId: ip, kioskoId: kiosko.id };
+  } catch (error) {
+    // Saber el kiosko es un dato extra: nunca debe impedir que alguien marque.
+    console.error(`[marcacion] No se pudo identificar el kiosko ip=${ip}`, error);
+    return { deviceId: ip, kioskoId: null };
+  }
 }
 
 export interface KioskoFila {

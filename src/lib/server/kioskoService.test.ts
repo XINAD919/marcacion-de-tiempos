@@ -1,10 +1,11 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { EN_LINEA_MS } from "@/lib/kioskos";
 import {
   conteoKioskosPorSede,
   guardarKiosko,
   identificarKiosko,
   listKioskos,
+  origenMarcacion,
 } from "./kioskoService";
 import { prisma } from "./prisma";
 
@@ -15,8 +16,11 @@ const SEDE_INACTIVA = "Sede Inactiva de Prueba Kioskos";
 let sedeId: number;
 let sedeInactivaId: number;
 
+// Solo las IPs de este archivo: otras pruebas usan otras del mismo rango.
+const IPS_DE_ESTE_ARCHIVO = Array.from({ length: 30 }, (_, n) => IP(n));
+
 async function cleanup() {
-  await prisma.kiosko.deleteMany({ where: { ip: { startsWith: "198.51.100." } } });
+  await prisma.kiosko.deleteMany({ where: { ip: { in: IPS_DE_ESTE_ARCHIVO } } });
 }
 
 beforeAll(async () => {
@@ -72,6 +76,33 @@ describe("identificarKiosko", () => {
   });
 });
 
+describe("origenMarcacion", () => {
+  it("usa la IP del proxy como deviceId y el kiosko de esa IP", async () => {
+    const origen = await origenMarcacion(new Headers({ "x-forwarded-for": `10.0.0.1, ${IP(5)}` }));
+    const kiosko = await prisma.kiosko.findUniqueOrThrow({ where: { ip: IP(5) } });
+    expect(origen).toEqual({ deviceId: IP(5), kioskoId: kiosko.id });
+  });
+
+  it("sin IP la marcación sigue, sin kiosko", async () => {
+    expect(await origenMarcacion(new Headers())).toEqual({ deviceId: "sin-ip", kioskoId: null });
+  });
+
+  it("si identificar el kiosko falla, la marcación sigue con la IP y sin kiosko", async () => {
+    const espia = vi.spyOn(prisma.kiosko, "upsert").mockRejectedValueOnce(new Error("se cayó la conexión"));
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(await origenMarcacion(new Headers({ "x-forwarded-for": IP(6) }))).toEqual({
+        deviceId: IP(6),
+        kioskoId: null,
+      });
+      expect(error).toHaveBeenCalled();
+    } finally {
+      espia.mockRestore();
+      error.mockRestore();
+    }
+  });
+});
+
 describe("guardarKiosko", () => {
   it("asigna número y sede", async () => {
     const { id } = await identificarKiosko(IP(10));
@@ -120,7 +151,7 @@ describe("listKioskos y conteoKioskosPorSede", () => {
     await guardarKiosko(k2.id, { numero: 902, sedeId });
     await guardarKiosko(k1.id, { numero: 901, sedeId });
 
-    const filas = (await listKioskos(ahora)).filter((fila) => fila.ip.startsWith("198.51.100."));
+    const filas = (await listKioskos(ahora)).filter((fila) => IPS_DE_ESTE_ARCHIVO.includes(fila.ip));
     expect(filas.map((fila) => [fila.ip, fila.numero, fila.sedeNombre, fila.enLinea])).toEqual([
       [IP(21), 901, SEDE, false],
       [IP(20), 902, SEDE, true],
