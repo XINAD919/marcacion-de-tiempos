@@ -169,4 +169,6 @@
 @media print {
   [data-sonner-toaster] { display: none !important; }
   body { background: #fff; }
+  /* Sin la barra de scroll horizontal de la tabla en la hoja impresa. */
+  [data-slot="table-container"] { overflow: visible; }
 }

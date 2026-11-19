@@ -15,7 +15,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
 
   return (
-    <div className="flex min-h-dvh bg-bone print:bg-white">
+    // Al imprimir va en bloque: Chromium recorta el final de un flex de fila que se parte entre páginas.
+    <div className="flex min-h-dvh bg-bone print:block print:bg-white">
       <Sidebar
         nombre={session.user.name ?? "Administrador"}
         email={session.user.email ?? ""}

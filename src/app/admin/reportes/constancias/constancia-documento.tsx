@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDayLong } from "@/lib/reportes/dates";
 import { msToHours, progressPercent } from "@/lib/reportes/progress";
@@ -35,10 +36,20 @@ export function ConstanciaDocumento({
     <article className={`flex flex-col gap-6 rounded-xl border border-border bg-white px-10 py-9 print:rounded-none print:border-0 print:p-0 ${className}`}>
       <header className="flex items-start justify-between gap-6 border-b border-navy/15 pb-5">
         <div className="flex items-center gap-3">
-          <span className="flex size-14 items-center justify-center rounded-lg border-[1.5px] border-dashed border-navy/30 font-mono text-[10px] tracking-[0.14em] text-navy/55">
-            LOGO
+          {/* Eager: en el lote, una imagen diferida fuera de pantalla no alcanza a cargar antes de imprimir. */}
+          <Image
+            src="/logo-banco-alimentos.png"
+            alt="Banco de Alimentos Bogotá"
+            width={56}
+            height={56}
+            loading="eager"
+            className="size-14 rounded-lg object-cover"
+          />
+          <span className="text-[13px] leading-[1.4] font-bold tracking-[0.2em] text-navy">
+            BANCO DE
+            <br />
+            ALIMENTOS
           </span>
-          <span className="text-lg font-bold tracking-[-0.02em] text-navy">Fundación</span>
         </div>
         <div className="text-right">
           <Titulo className="text-2xl font-bold tracking-[-0.02em] text-navy">
@@ -79,7 +90,7 @@ export function ConstanciaDocumento({
           </TableHeader>
           <TableBody>
             {dias.map((dia) => (
-              <TableRow key={dia.fecha}>
+              <TableRow key={dia.fecha} className="break-inside-avoid">
                 <TableCell className="tabular-nums">{dia.fecha}</TableCell>
                 <TableCell className="tabular-nums">
                   {dia.tramos.map((tramo) => <span key={tramo.clave} className="block">{tramo.texto}</span>)}
@@ -92,7 +103,7 @@ export function ConstanciaDocumento({
         </Table>
       )}
 
-      <footer className="mt-6 flex items-end justify-between gap-8 text-sm text-navy/70">
+      <footer className="mt-6 flex break-inside-avoid items-end justify-between gap-8 text-sm text-navy/70">
         <p className="tabular-nums">Emitida el {fechaLarga(emitida)}</p>
         <div className="w-64 border-t border-navy pt-1.5 text-center font-semibold text-navy">Coordinación</div>
       </footer>
