@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageHeader } from "@/components/admin/page-header";
 import { ProgressBar } from "@/components/admin/progress-bar";
 import { ProgressRing } from "@/components/admin/progress-ring";
 import { buttonVariants } from "@/components/ui/button";
@@ -42,19 +43,14 @@ export default async function CumplimientoPage({ searchParams }: PageProps<"/adm
 
   return (
     <>
-      <header className="flex flex-col gap-5 bg-navy px-8 pt-6.5 pb-5 text-white">
-        <div className="flex items-end justify-between gap-5">
-          <div className="min-w-0">
-            <h1 className="text-[27px] font-bold tracking-[-0.02em]">Cumplimiento de horas</h1>
-            <p className="mt-1.5 text-sm text-white/65 tabular-nums">Semestre {semester(now)} · corte al {formatDayLong(now)}</p>
-          </div>
-          <div className="flex flex-none gap-2.5">
-            {total > 0 && <a href={cumplimientoExportHref(filters)} className={buttonVariants({ variant: "success" })}>Exportar a Excel</a>}
-          </div>
-        </div>
+      <PageHeader
+        title="Cumplimiento de horas"
+        description={`Semestre ${semester(now)} · corte al ${formatDayLong(now)}`}
+        actions={total > 0 && <a href={cumplimientoExportHref(filters)} className={buttonVariants({ variant: "success" })}>Exportar a Excel</a>}
+      >
         <FiltersBar
           basePath={CUMPLIMIENTO_PATH} order={CUMPLIMIENTO_ORDER} params={{ ...filters }}
-          defaults={CUMPLIMIENTO_DEFAULTS} tone="dark"
+          defaults={CUMPLIMIENTO_DEFAULTS}
           defs={[
             { key: "tipo", label: "Tipo", options: TIPO_OPCIONES },
             { key: "institucion", label: "Institución", options: catalogo.instituciones.map((item) => ({ value: String(item.id), label: etiquetaOpcion(item) })) },
@@ -62,9 +58,9 @@ export default async function CumplimientoPage({ searchParams }: PageProps<"/adm
             { key: "estado", label: "Estado", options: ESTADO_OPCIONES.filter((option) => option.value !== "sin-correo") },
             { key: "riesgo", label: "Riesgo", options: RIESGO_OPCIONES, offValue: RIESGO_OFF },
           ]}
-          aside={<p className="text-sm whitespace-nowrap text-white/65 tabular-nums">{countFormat.format(total)} practicantes cumplen el filtro</p>}
+          aside={<p className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">{countFormat.format(total)} practicantes cumplen el filtro</p>}
         />
-      </header>
+      </PageHeader>
 
       {total === 0 ? (
         <div className="flex flex-col items-center gap-3 px-8 py-20 text-center">
