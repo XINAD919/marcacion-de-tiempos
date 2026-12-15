@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { listCatalogo } from "@/lib/server/catalogoService";
 import { dbDateToIso, getUsuario } from "@/lib/server/usuarioService";
+import { formatHorasPrevias } from "@/lib/usuarios/horasPrevias";
 import { UsuarioForm } from "../../_form/usuario-form";
 
 export const metadata: Metadata = { title: "Editar usuario" };
@@ -21,6 +22,11 @@ export default async function EditarUsuarioPage({ params }: PageProps<"/admin/us
       }}
       instituciones={instituciones}
       sedes={sedes}
+      previasEditadas={
+        user.minutosPreviosEditadoEn
+          ? { en: user.minutosPreviosEditadoEn.toISOString(), por: user.minutosPreviosEditadoPor?.nombre ?? null }
+          : null
+      }
       defaults={{
         tipo: user.tipo === "natural" ? "natural" : "practicante",
         nombre: user.nombre,
@@ -34,6 +40,8 @@ export default async function EditarUsuarioPage({ params }: PageProps<"/admin/us
         horaInicio: user.horaInicio ?? "",
         horaFin: user.horaFin ?? "",
         activo: user.activo ? "true" : "false",
+        tieneHorasPrevias: user.minutosPrevios > 0 ? "on" : "",
+        horasPrevias: formatHorasPrevias(user.minutosPrevios),
       }}
     />
   );

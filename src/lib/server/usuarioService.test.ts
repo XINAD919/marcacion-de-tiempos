@@ -11,6 +11,7 @@ const INSTITUCION = "Zz Universidad de Prueba Servicio";
 const SEDE = "Zz Sede de Prueba Servicio";
 let institucionId: number;
 let sedeId: number;
+let adminId: string;
 
 function input(overrides: Partial<UsuarioInput>): UsuarioInput {
   return {
@@ -25,6 +26,7 @@ function input(overrides: Partial<UsuarioInput>): UsuarioInput {
     horaInicio: null,
     horaFin: null,
     activo: true,
+    minutosPrevios: 0,
     ...overrides,
   };
 }
@@ -34,6 +36,7 @@ async function cleanup() {
   const ids = users.map((user) => user.id);
   await prisma.faceEmbedding.deleteMany({ where: { userId: { in: ids } } });
   await prisma.user.deleteMany({ where: { id: { in: ids } } });
+  await prisma.admin.deleteMany({ where: { email: { startsWith: PREFIX } } });
   await prisma.institucion.deleteMany({ where: { nombre: INSTITUCION } });
   await prisma.sede.deleteMany({ where: { nombre: { startsWith: SEDE } } });
 }
@@ -45,6 +48,7 @@ beforeAll(async () => {
   if (!institucion.ok || !sede.ok) throw new Error("No se pudo crear el catálogo de prueba");
   institucionId = institucion.id;
   sedeId = sede.id;
+  adminId = (await prisma.admin.create({ data: { email: `${PREFIX}@test.local`, nombre: "Admin Prueba", passwordHash: "x" } })).id;
   await insertUsuarios([
     input({ nombre: "Ana Prueba Activa", cedula: `${PREFIX}001` }),
     input({ nombre: "Beto Prueba Inactivo", cedula: `${PREFIX}002`, activo: false }),
@@ -106,27 +110,27 @@ describe("listUsuarios", () => {
 
 describe("createUsuario / updateUsuario", () => {
   it("no permite una cédula ya registrada y dice a nombre de quién está", async () => {
-    const result = await createUsuario(input({ cedula: `${PREFIX}001` }));
+    const result = await createUsuario(input({ cedula: `${PREFIX}001` }), adminId);
     expect(result).toMatchObject({ ok: false, duplicate: { nombre: "Ana Prueba Activa" } });
   });
 
   it("al editar, conservar la propia cédula no es duplicado", async () => {
     const ana = await prisma.user.findUniqueOrThrow({ where: { cedula: `${PREFIX}001` } });
-    const result = await updateUsuario(ana.id, input({ nombre: "Ana Prueba Editada", cedula: `${PREFIX}001` }));
+    const result = await updateUsuario(ana.id, input({ nombre: "Ana Prueba Editada", cedula: `${PREFIX}001` }), adminId);
     expect(result).toEqual({ ok: true, id: ana.id });
   });
 
   it("al editar, tomar la cédula de otra persona sí es duplicado", async () => {
     const ana = await prisma.user.findUniqueOrThrow({ where: { cedula: `${PREFIX}001` } });
-    const result = await updateUsuario(ana.id, input({ cedula: `${PREFIX}002` }));
+    const result = await updateUsuario(ana.id, input({ cedula: `${PREFIX}002` }), adminId);
     expect(result).toMatchObject({ ok: false, duplicate: { nombre: "Beto Prueba Inactivo" } });
   });
 
   it("no asigna una sede inactiva o que no existe", async () => {
     const cerrada = await guardarSede(null, { nombre: `${SEDE} Cerrada`, direccion: null, horaApertura: null, horaCierre: null, activa: false });
     if (!cerrada.ok) throw new Error("No se pudo crear la sede");
-    expect(await createUsuario(input({ cedula: `${PREFIX}020`, sedeId: cerrada.id }))).toEqual({ ok: false, noDisponible: "sedeId" });
-    expect(await createUsuario(input({ cedula: `${PREFIX}021`, institucionId: 999_999_999 }))).toEqual({
+    expect(await createUsuario(input({ cedula: `${PREFIX}020`, sedeId: cerrada.id }), adminId)).toEqual({ ok: false, noDisponible: "sedeId" });
+    expect(await createUsuario(input({ cedula: `${PREFIX}021`, institucionId: 999_999_999 }), adminId)).toEqual({
       ok: false,
       noDisponible: "institucionId",
     });
@@ -137,7 +141,7 @@ describe("createUsuario / updateUsuario", () => {
     const ana = await prisma.user.findUniqueOrThrow({ where: { cedula: `${PREFIX}001` } });
     await prisma.institucion.update({ where: { id: institucionId }, data: { activa: false } });
     try {
-      const result = await updateUsuario(ana.id, input({ nombre: "Ana Prueba Activa", cedula: `${PREFIX}001` }));
+      const result = await updateUsuario(ana.id, input({ nombre: "Ana Prueba Activa", cedula: `${PREFIX}001` }), adminId);
       expect(result).toEqual({ ok: true, id: ana.id });
     } finally {
       await prisma.institucion.update({ where: { id: institucionId }, data: { activa: true } });
@@ -145,9 +149,45 @@ describe("createUsuario / updateUsuario", () => {
   });
 });
 
+describe("horas previas a la app", () => {
+  const editado = (cedula: string) =>
+    prisma.user.findUniqueOrThrow({
+      where: { cedula },
+      select: { id: true, minutosPrevios: true, minutosPreviosEditadoEn: true, minutosPreviosEditadoPorId: true },
+    });
+
+  it("al crear con horas previas guarda quién y cuándo; sin ellas, nada", async () => {
+    await createUsuario(input({ cedula: `${PREFIX}030`, minutosPrevios: 600 }), adminId);
+    const con = await editado(`${PREFIX}030`);
+    expect(con).toMatchObject({ minutosPrevios: 600, minutosPreviosEditadoPorId: adminId });
+    expect(con.minutosPreviosEditadoEn).toBeInstanceOf(Date);
+
+    await createUsuario(input({ cedula: `${PREFIX}031` }), adminId);
+    expect(await editado(`${PREFIX}031`)).toMatchObject({ minutosPrevios: 0, minutosPreviosEditadoEn: null, minutosPreviosEditadoPorId: null });
+  });
+
+  it("al editar otro dato conserva la última modificación; al cambiar las horas la renueva", async () => {
+    await createUsuario(input({ cedula: `${PREFIX}032`, minutosPrevios: 600 }), adminId);
+    const antes = await editado(`${PREFIX}032`);
+    const otro = (await prisma.admin.create({ data: { email: `${PREFIX}-otro@test.local`, nombre: "Otro", passwordHash: "x" } })).id;
+
+    await updateUsuario(antes.id, input({ cedula: `${PREFIX}032`, nombre: "Otro Nombre", minutosPrevios: 600 }), otro);
+    expect(await editado(`${PREFIX}032`)).toEqual(antes);
+
+    await updateUsuario(antes.id, input({ cedula: `${PREFIX}032`, minutosPrevios: 0 }), otro);
+    const despues = await editado(`${PREFIX}032`);
+    expect(despues).toMatchObject({ minutosPrevios: 0, minutosPreviosEditadoPorId: otro });
+    expect(despues.minutosPreviosEditadoEn!.getTime()).toBeGreaterThanOrEqual(antes.minutosPreviosEditadoEn!.getTime());
+  });
+
+  it("la importación no trae horas previas", async () => {
+    expect(await editado(`${PREFIX}002`)).toMatchObject({ minutosPrevios: 0, minutosPreviosEditadoEn: null });
+  });
+});
+
 describe("fechaInicio (columna DATE)", () => {
   it("se guarda y se lee como el mismo día, sin correrse por zona horaria", async () => {
-    const result = await createUsuario(input({ cedula: `${PREFIX}010`, fechaInicio: new Date(2026, 7, 1) }));
+    const result = await createUsuario(input({ cedula: `${PREFIX}010`, fechaInicio: new Date(2026, 7, 1) }), adminId);
     expect(result.ok).toBe(true);
     const saved = await prisma.user.findUniqueOrThrow({ where: { cedula: `${PREFIX}010` } });
     expect(dbDateToIso(saved.fechaInicio)).toBe("2026-08-01");

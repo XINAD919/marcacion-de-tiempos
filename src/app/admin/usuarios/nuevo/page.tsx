@@ -24,6 +24,8 @@ export default async function NuevoUsuarioPage() {
         horaInicio: "",
         horaFin: "",
         activo: "true",
+        tieneHorasPrevias: "",
+        horasPrevias: "",
       }}
     />
   );

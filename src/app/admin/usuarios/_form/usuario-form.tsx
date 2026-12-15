@@ -6,10 +6,12 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { InstitucionCombobox } from "@/components/admin/institucion-combobox";
 import { PageHeader } from "@/components/admin/page-header";
 import { SegmentedControl } from "@/components/admin/segmented-control";
+import { UnitInput } from "@/components/admin/unit-input";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { TimePicker } from "@/components/ui/time-picker";
 import { notificar } from "@/lib/client/avisos";
 import type { InstitucionOpcion } from "@/lib/catalogo/institucion";
@@ -33,6 +35,9 @@ export interface UsuarioFormDefaults {
   horaInicio: string;
   horaFin: string;
   activo: "true" | "false";
+  /** "on" si tiene horas de antes de la app (lo que envía el interruptor). */
+  tieneHorasPrevias: "on" | "";
+  horasPrevias: string;
 }
 
 interface UsuarioFormProps {
@@ -44,6 +49,8 @@ interface UsuarioFormProps {
   carnet?: CarnetInfo;
   instituciones: InstitucionOpcion[];
   sedes: SedeOpcion[];
+  /** Solo al editar: última vez que se cambiaron las horas previas (ISO) y quién. */
+  previasEditadas?: { en: string; por: string | null } | null;
 }
 
 const longDate = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "long", year: "numeric" });
@@ -95,7 +102,7 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
   );
 }
 
-export function UsuarioForm({ userId, defaults, fotos, carnet, instituciones, sedes }: UsuarioFormProps) {
+export function UsuarioForm({ userId, defaults, fotos, carnet, instituciones, sedes, previasEditadas }: UsuarioFormProps) {
   const [state, action, pending] = useActionState<UsuarioFormState, FormData>(guardarUsuario, {
     status: "idle",
   });
@@ -122,6 +129,7 @@ export function UsuarioForm({ userId, defaults, fotos, carnet, instituciones, se
   });
   const [tipo, setTipo] = useState<TipoUsuario>(isTipoUsuario(values.tipo) ? values.tipo : "practicante");
   const esNatural = tipo === "natural";
+  const [tienePrevias, setTienePrevias] = useState(values.tieneHorasPrevias === "on");
 
   const formRef = useRef<HTMLFormElement>(null);
   // Último valor que propuso el catálogo, para no pisar lo escrito a mano.
@@ -419,6 +427,51 @@ export function UsuarioForm({ userId, defaults, fotos, carnet, instituciones, se
               </div>
             </Card>
           )}
+
+          <Card title="Horas antes de la app">
+            <label className="flex cursor-pointer items-start gap-3.5">
+              <Switch
+                name="tieneHorasPrevias"
+                checked={tienePrevias}
+                onCheckedChange={setTienePrevias}
+                aria-describedby="tieneHorasPrevias-hint"
+                className="mt-0.5"
+              />
+              <span className="flex flex-col gap-1">
+                <span className="text-[13.5px] font-semibold text-navy">Tiene horas registradas antes de la app</span>
+                <span id="tieneHorasPrevias-hint" className="text-[13px] leading-normal text-muted-foreground">
+                  Las que llevaban en papel. Se suman a las horas acumuladas, pero no tienen fecha: no salen en
+                  ninguna jornada ni período.
+                </span>
+              </span>
+            </label>
+            {tienePrevias && (
+              <div className="mt-4.5 grid grid-cols-2 gap-x-5">
+                <Field
+                  id="horasPrevias"
+                  label="Horas previas"
+                  required
+                  hint="Por ejemplo 126, 126,5 o 126:30."
+                  error={errors.horasPrevias}
+                >
+                  <UnitInput
+                    id="horasPrevias"
+                    name="horasPrevias"
+                    unit="horas"
+                    defaultValue={values.horasPrevias}
+                    autoComplete="off"
+                    {...invalid("horasPrevias")}
+                  />
+                </Field>
+              </div>
+            )}
+            {previasEditadas && (
+              <p className="mt-3.5 text-[12.5px] leading-[1.45] text-muted-foreground">
+                Última modificación: {longDate.format(new Date(previasEditadas.en))}
+                {previasEditadas.por ? `, por ${previasEditadas.por}` : ""}.
+              </p>
+            )}
+          </Card>
         </div>
 
         <div className="flex flex-col gap-4.5">

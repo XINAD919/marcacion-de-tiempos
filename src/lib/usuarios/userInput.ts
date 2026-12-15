@@ -4,6 +4,7 @@
  * directo a la coordinadora: español llano, sin códigos.
  */
 
+import { parseHorasPrevias } from "./horasPrevias";
 import { type TipoUsuario, isTipoUsuario } from "./tipoUsuario";
 
 export interface UsuarioInput {
@@ -20,6 +21,8 @@ export interface UsuarioInput {
   horaInicio: string | null;
   horaFin: string | null;
   activo: boolean;
+  /** Horas de antes de la app, en minutos; 0 si no tenía (src/lib/usuarios/horasPrevias.ts). */
+  minutosPrevios: number;
 }
 
 export type UsuarioField =
@@ -32,7 +35,8 @@ export type UsuarioField =
   | "horasRequeridas"
   | "fechaInicio"
   | "horaInicio"
-  | "horaFin";
+  | "horaFin"
+  | "horasPrevias";
 
 export type UsuarioErrors = Partial<Record<UsuarioField, string>>;
 
@@ -84,7 +88,7 @@ export function minutesOf(hhmm: string): number {
 }
 
 export function validateUsuarioInput(
-  raw: Partial<Record<UsuarioField | "activo", unknown>>,
+  raw: Partial<Record<UsuarioField | "activo" | "tieneHorasPrevias", unknown>>,
   { requireFechaInicio = true }: { requireFechaInicio?: boolean } = {}
 ): ValidationResult {
   const errors: UsuarioErrors = {};
@@ -150,6 +154,14 @@ export function validateUsuarioInput(
     }
   }
 
+  // El interruptor decide; apagado, lo que quede escrito en el campo se descarta.
+  let minutosPrevios = 0;
+  if (raw.tieneHorasPrevias === "on") {
+    const previas = parseHorasPrevias(raw.horasPrevias);
+    if (previas.ok) minutosPrevios = previas.minutos;
+    else errors.horasPrevias = previas.error;
+  }
+
   if (Object.keys(errors).length > 0 || !cedula.ok) return { ok: false, errors };
 
   return {
@@ -166,6 +178,7 @@ export function validateUsuarioInput(
       horaInicio,
       horaFin,
       activo: raw.activo !== "false" && raw.activo !== false,
+      minutosPrevios,
     },
   };
 }
