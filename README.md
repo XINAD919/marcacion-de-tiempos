@@ -190,3 +190,10 @@ Las pruebas e2e levantan el servidor HTTPS (o reutilizan uno ya corriendo) y sim
 - **Errores tipo `t.toFloat is not a function`:** hay dos copias de `@tensorflow/tfjs-core`. El
   override en `package.json` y el alias de `next.config.ts` lo evitan; no los quites y reinstala
   con `pnpm install`.
+
+## Licencia
+
+Distribuido bajo la [Licencia Apache 2.0](LICENSE). Desarrollado por Daniel Castaño Barrera y
+David Delgado Castelblanco para el Banco de Alimentos de Bogotá, como proyecto de práctica
+profesional social de la Universidad EAN. La atribución y las licencias de terceros están en
+[NOTICE](NOTICE).

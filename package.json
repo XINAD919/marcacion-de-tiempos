@@ -2,6 +2,7 @@
   "name": "medicion-tiempos",
   "version": "0.1.0",
   "private": true,
+  "license": "Apache-2.0",
   "scripts": {
     "dev": "docker compose up -d --wait && pnpm exec next dev --experimental-https",
     "build": "next build",

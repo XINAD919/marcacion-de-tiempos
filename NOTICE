@@ -1,0 +1,19 @@
+Control de Tiempos — Aplicación de marcación y gestión de tiempos de practicantes
+Copyright 2026 Daniel Castaño Barrera y David Delgado Castelblanco
+
+Desarrollado por Daniel Castaño Barrera y David Delgado Castelblanco para el
+Banco de Alimentos de Bogotá (NIT 830.086.601-7), como proyecto de práctica
+profesional social de la Universidad EAN (periodo 2026-2).
+
+Este software se distribuye bajo la Licencia Apache, versión 2.0 (archivo LICENSE).
+Quien redistribuya este software o una obra derivada de él debe conservar este aviso.
+
+Este producto usa software de terceros, cada uno bajo su propia licencia, cuyo texto
+se distribuye dentro de cada paquete. Las principales dependencias son:
+
+- Apache-2.0: Prisma, TensorFlow.js, SheetJS (xlsx), jsQR, class-variance-authority
+- MIT: Next.js, React, face-api.js, node-canvas, qrcode, Base UI, shadcn/ui,
+  react-day-picker, sonner, tw-animate-css
+- ISC: Auth.js (next-auth), Lucide
+- BSD-3-Clause: bcryptjs
+- MIT-0: Nodemailer

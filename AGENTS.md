@@ -438,6 +438,12 @@ Escala por contexto:
       (puertos 587/465) — sin eso no salen los carnets
 - [x] Identificador por kiosko: por IP en el servidor, número y sede en Configuración › Kioskos
 - [ ] Pedir a IT una IP fija o reservada (DHCP) para cada PC kiosko
+- [x] Licencia: Apache 2.0 (`LICENSE`). La autoría (Daniel Castaño y David Delgado) y la
+      atribución al Banco de Alimentos de Bogotá van en `NOTICE`, que toda redistribución debe
+      conservar. Una dependencia nueva debe tener licencia compatible y sumarse a `NOTICE`
+- [ ] Carta firmada por el representante legal del Banco (razón social: Banco de Alimentos de
+      Bogotá, NIT 830.086.601-7): reconoce la autoría y que usa el sistema bajo Apache 2.0
+- [ ] Registrar el software en la Dirección Nacional de Derecho de Autor (DNDA)
 
 ## Preferencias de desarrollo
 
