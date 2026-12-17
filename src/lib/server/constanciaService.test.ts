@@ -123,3 +123,18 @@ describe("getConstanciasLote", () => {
     expect(r).toEqual({ estado: "ok", constancias: [] });
   });
 });
+
+describe("constancia con horas previas a la app", () => {
+  it("las previas van aparte: suman al total, no al período ni a los días", async () => {
+    const id = (await prisma.user.create({
+      data: { cedula: `${PREFIX}009`, nombre: "Prueba Previas", tipo: "natural", horaInicio: "08:00", horaFin: "12:00", minutosPrevios: 90 },
+    })).id;
+    await prisma.attendanceLog.createMany({ data: [
+      { userId: id, tipo: "IN", metodo: "face", deviceId: "t", marcadoEn: at("08:00", "2026-03-02") },
+      { userId: id, tipo: "OUT", metodo: "face", deviceId: "t", marcadoEn: at("12:00", "2026-03-02") },
+    ] });
+    const c = await getConstancia(id, { desde: "2026-03-01", hasta: "2026-03-31" });
+    expect(c).toMatchObject({ previasMs: 1.5 * HOUR, periodoMs: 4 * HOUR, totalMs: 5.5 * HOUR });
+    expect(c!.dias.reduce((t, d) => t + d.jornadaMs, 0)).toBe(4 * HOUR);
+  });
+});

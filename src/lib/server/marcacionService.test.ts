@@ -64,3 +64,18 @@ describe("registrarMarcacion con marcaciones anuladas", () => {
     }
   });
 });
+
+describe("registrarMarcacion con horas previas a la app", () => {
+  it("la salida suma las previas al acumulado, no a la jornada del día", async () => {
+    const hoy = (h: number) => new Date(new Date().setHours(h, 0, 0, 0));
+    vi.useFakeTimers({ toFake: ["Date"], now: hoy(15) });
+    try {
+      await prisma.attendanceLog.create({ data: { userId, tipo: "IN", metodo: "face", deviceId: "t", marcadoEn: hoy(12) } });
+      const conPrevias = { ...user, minutosPrevios: 10 * 60 };
+      const result = await registrarMarcacion(conPrevias, DEFAULT_CONFIG, { metodo: "qr", confianza: null, deviceId: "t", kioskoId: null });
+      expect(result).toMatchObject({ matched: true, tipo: "OUT", jornadaMs: 3 * HOUR, acumuladoMs: 13 * HOUR });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

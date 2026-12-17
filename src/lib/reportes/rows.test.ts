@@ -71,6 +71,31 @@ describe("buildReporteRow", () => {
   });
 });
 
+describe("buildReporteRow con horas previas a la app", () => {
+  const marks = [
+    { tipo: "IN", marcadoEn: at("08:00") },
+    { tipo: "OUT", marcadoEn: at("12:00") },
+  ];
+
+  it("suma las horas previas a las marcadas y de ahí salen avance, restantes y estado", () => {
+    const row = buildReporteRow({ ...user, minutosPrevios: 116 * 60 }, marks, {});
+    expect(row.workedMs).toBe(120 * HOUR);
+    expect(row.remainingMs).toBe(120 * HOUR);
+    expect(row.percent).toBe(50);
+  });
+
+  it("con las previas alcanza la meta aunque no haya marcado nada", () => {
+    const row = buildReporteRow({ ...user, minutosPrevios: 240 * 60 }, [], {});
+    expect(row.estado).toBe("completado");
+    expect(row.ultimaMarcacion).toBeNull();
+  });
+
+  it("sin horas previas, el total es el de siempre", () => {
+    expect(buildReporteRow(user, marks, {}).workedMs).toBe(4 * HOUR);
+    expect(buildReporteRow({ ...user, minutosPrevios: 0 }, marks, {}).workedMs).toBe(4 * HOUR);
+  });
+});
+
 describe("summarize", () => {
   const row = (estado: "en-curso" | "por-finalizar" | "completado" | "inactivo", workedMs: number) =>
     ({ ...user, workedMs, remainingMs: null, percent: null, estado, ultimaMarcacion: null }) as const;

@@ -1,4 +1,4 @@
-import { type AttendanceMark, type WorkedTimeOptions, sumWorkedMs } from "@/lib/server/workedTime";
+import { type AttendanceMark, type WorkedTimeOptions, accumulatedMs } from "@/lib/server/workedTime";
 import { type EstadoReporte, estadoReporte, progressPercent, remainingMs } from "./progress";
 
 /** Datos del practicante que el reporte necesita; los trae `reporteService`. */
@@ -13,6 +13,8 @@ export interface ReporteUser {
   horaInicio?: string | null;
   fechaInicio?: Date | null;
   sinRostro?: boolean;
+  /** Horas de antes de la app, en minutos; se suman a `workedMs`. */
+  minutosPrevios?: number;
 }
 
 export interface ReporteRow extends ReporteUser {
@@ -33,16 +35,16 @@ export interface ReporteSummary {
 }
 
 /**
- * Una fila del reporte. Las horas salen de `sumWorkedMs`, la misma función
- * que usa el kiosko al marcar la salida: el número que ve la coordinadora es
- * el mismo que vio el practicante.
+ * Una fila del reporte. Las horas salen de `accumulatedMs` (previas a la app +
+ * `sumWorkedMs`), la misma función que usa el kiosko al marcar la salida: el
+ * número que ve la coordinadora es el mismo que vio el practicante.
  */
 export function buildReporteRow(
   user: ReporteUser,
   marks: AttendanceMark[],
   options: WorkedTimeOptions
 ): ReporteRow {
-  const workedMs = sumWorkedMs(marks, options);
+  const workedMs = accumulatedMs(user.minutosPrevios ?? 0, marks, options);
 
   let ultima: (typeof marks)[number] | null = null;
   for (const mark of marks) {

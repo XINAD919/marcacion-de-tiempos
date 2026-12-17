@@ -106,6 +106,7 @@ export async function getPerfil(userId: string, page: number, now: Date = new Da
       horasRequeridas: user.horasRequeridas, horaInicio: user.horaInicio,
       fechaInicio: user.fechaInicio ? dateOnlyToLocal(user.fechaInicio) : null,
       sinRostro: user._count.embeddings === 0,
+      minutosPrevios: user.minutosPrevios,
     },
     validas,
     worked,

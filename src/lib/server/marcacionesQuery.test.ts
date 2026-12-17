@@ -60,6 +60,20 @@ afterAll(async () => {
 });
 
 describe("getPerfil", () => {
+  it("el avance suma las horas previas a la app; las jornadas por día no", async () => {
+    const now = dia(0, 15);
+    await marca(userId, "IN", dia(2, 8));
+    await marca(userId, "OUT", dia(2, 12));
+    await prisma.user.update({ where: { id: userId }, data: { minutosPrevios: 120 } });
+    try {
+      const perfil = await getPerfil(userId, 1, now);
+      expect(perfil!.avance.workedMs).toBe(6 * HOUR);
+      expect(perfil!.dias.map((d) => d.jornadaMs)).toEqual([4 * HOUR]);
+    } finally {
+      await prisma.user.update({ where: { id: userId }, data: { minutosPrevios: 0 } });
+    }
+  });
+
   it("separa pares cerrados, jornada abierta e inconsistencias", async () => {
     const now = dia(0, 15);
     await marca(userId, "IN", dia(2, 8));

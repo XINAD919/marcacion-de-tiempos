@@ -86,3 +86,21 @@ describe("getCumplimiento con estado", () => {
     expect(rows.map((r) => r.nombre)).toEqual([`${PREFIX} Beto`]);
   });
 });
+
+describe("horas previas a la app", () => {
+  it("Cumplimiento y Consolidado suman las previas a las marcadas", async () => {
+    const inst = (await prisma.institucion.create({ data: { nombre: `${PREFIX} Inst Previas`, tipo: "colegio" } })).id;
+    const carla = await prisma.user.create({
+      data: { cedula: `${PREFIX}010`, nombre: `${PREFIX} Carla`, horasRequeridas: 40, minutosPrevios: 36 * 60, institucionId: inst, sedeId },
+    });
+    for (const tipo of ["IN", "OUT"] as const) {
+      await prisma.attendanceLog.create({
+        data: { userId: carla.id, tipo, metodo: "face", deviceId: "t", marcadoEn: dia(1, tipo === "IN" ? 8 : 12) },
+      });
+    }
+    const [row] = await listCumplimientoForExport({ institucion: inst });
+    expect(row).toMatchObject({ workedMs: 40 * HOUR, percent: 100, remainingMs: 0, estado: "completado" });
+    const consolidado = await getConsolidado({ agrupar: "institucion", institucion: inst, estado: "activos" });
+    expect(consolidado.grupos[0]).toMatchObject({ workedMs: 40 * HOUR, completados: 1 });
+  });
+});

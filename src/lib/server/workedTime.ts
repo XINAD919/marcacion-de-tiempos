@@ -50,3 +50,12 @@ export function sumWorkedMs(marks: AttendanceMark[], options: WorkedTimeOptions 
   for (const dayMs of byDay.values()) total += Math.min(dayMs, cap);
   return total;
 }
+
+/**
+ * Horas acumuladas de una persona: las de antes de la app (`User.minutosPrevios`)
+ * más las marcadas. Toda cifra de «horas acumuladas» sale de aquí; la jornada
+ * del día y los períodos usan `sumWorkedMs` solo, porque las previas no tienen fecha.
+ */
+export function accumulatedMs(minutosPrevios: number, marks: AttendanceMark[], options: WorkedTimeOptions = {}): number {
+  return minutosPrevios * 60 * 1000 + sumWorkedMs(marks, options);
+}

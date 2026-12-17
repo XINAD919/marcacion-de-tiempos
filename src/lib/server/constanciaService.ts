@@ -7,7 +7,7 @@ import { getConfig } from "./config";
 import { MARCACION_VALIDA } from "./marcacionValida";
 import { prisma } from "./prisma";
 import { PAGE_SIZE, whereFor } from "./usuarioService";
-import { sumWorkedMs, type WorkedTimeOptions } from "./workedTime";
+import { accumulatedMs, type WorkedTimeOptions } from "./workedTime";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -35,7 +35,7 @@ export async function listConstanciaPersonas(filters: ConstanciaFilters) {
     skip: (page - 1) * PAGE_SIZE,
     take: PAGE_SIZE,
     select: {
-      id: true, nombre: true, cedula: true, tipo: true, horasRequeridas: true,
+      id: true, nombre: true, cedula: true, tipo: true, horasRequeridas: true, minutosPrevios: true,
       institucion: { select: { nombre: true } }, sede: { select: { nombre: true } },
     },
   });
@@ -45,11 +45,11 @@ export async function listConstanciaPersonas(filters: ConstanciaFilters) {
   });
 
   const worked: WorkedTimeOptions = { maxDailyMs: config.jornadaMaximaHoras * HOUR_MS };
-  const rows: ConstanciaListRow[] = users.map(({ institucion, sede, ...user }) => ({
+  const rows: ConstanciaListRow[] = users.map(({ institucion, sede, minutosPrevios, ...user }) => ({
     ...user,
     institucion: institucion?.nombre ?? null,
     sede: sede?.nombre ?? null,
-    workedMs: sumWorkedMs(logs.filter((l) => l.userId === user.id), worked),
+    workedMs: accumulatedMs(minutosPrevios, logs.filter((l) => l.userId === user.id), worked),
   }));
   return { rows, total, page, pages };
 }
@@ -64,7 +64,9 @@ export interface Constancia {
   dias: DiaConstancia[];
   /** Horas de los días del período. */
   periodoMs: number;
-  /** Horas acumuladas totales, como las muestra Cumplimiento. */
+  /** Horas de antes de la app: no tienen fecha, van aparte del período. */
+  previasMs: number;
+  /** Horas acumuladas totales (previas incluidas), como las muestra Cumplimiento. */
   totalMs: number;
 }
 
@@ -72,7 +74,7 @@ type UserConstancia = NonNullable<Awaited<ReturnType<typeof findUserConstancia>>
 type Params = Record<string, string | string[] | undefined>;
 
 const USER_SELECT = {
-  id: true, nombre: true, cedula: true, tipo: true, horasRequeridas: true, fechaInicio: true,
+  id: true, nombre: true, cedula: true, tipo: true, horasRequeridas: true, fechaInicio: true, minutosPrevios: true,
   institucion: { select: { nombre: true } }, sede: { select: { nombre: true } },
 } as const;
 
@@ -97,7 +99,9 @@ function armarConstancia(
       institucion: user.institucion?.nombre ?? null, sede: user.sede?.nombre ?? null,
       fechaInicio, horasRequeridas: user.horasRequeridas,
     },
-    periodo, dias, periodoMs: workedMs, totalMs: sumWorkedMs(logs, worked),
+    periodo, dias, periodoMs: workedMs,
+    previasMs: user.minutosPrevios * 60 * 1000,
+    totalMs: accumulatedMs(user.minutosPrevios, logs, worked),
   };
 }
 
