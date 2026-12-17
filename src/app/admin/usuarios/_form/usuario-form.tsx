@@ -49,8 +49,8 @@ interface UsuarioFormProps {
   carnet?: CarnetInfo;
   instituciones: InstitucionOpcion[];
   sedes: SedeOpcion[];
-  /** Solo al editar: última vez que se cambiaron las horas previas (ISO) y quién. */
-  previasEditadas?: { en: string; por: string | null } | null;
+  /** Solo al editar: cuándo se cambiaron por última vez las horas previas (ya escrito) y quién. */
+  previasEditadas?: { fecha: string; por: string | null } | null;
 }
 
 const longDate = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "long", year: "numeric" });
@@ -429,9 +429,11 @@ export function UsuarioForm({ userId, defaults, fotos, carnet, instituciones, se
           )}
 
           <Card title="Horas antes de la app">
+            {/* El valor viaja en un campo oculto propio: el reset del formulario tras la acción
+                apagaría el checkbox interno del interruptor aunque en pantalla siga encendido. */}
+            <input type="hidden" name="tieneHorasPrevias" value={tienePrevias ? "on" : ""} />
             <label className="flex cursor-pointer items-start gap-3.5">
               <Switch
-                name="tieneHorasPrevias"
                 checked={tienePrevias}
                 onCheckedChange={setTienePrevias}
                 aria-describedby="tieneHorasPrevias-hint"
@@ -467,7 +469,7 @@ export function UsuarioForm({ userId, defaults, fotos, carnet, instituciones, se
             )}
             {previasEditadas && (
               <p className="mt-3.5 text-[12.5px] leading-[1.45] text-muted-foreground">
-                Última modificación: {longDate.format(new Date(previasEditadas.en))}
+                Última modificación: {previasEditadas.fecha}
                 {previasEditadas.por ? `, por ${previasEditadas.por}` : ""}.
               </p>
             )}

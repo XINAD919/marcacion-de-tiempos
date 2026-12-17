@@ -7,6 +7,9 @@ import { UsuarioForm } from "../../_form/usuario-form";
 
 export const metadata: Metadata = { title: "Editar usuario" };
 
+// Se escribe en el servidor (hora de la fundación): en el cliente cambiaría con la zona del navegador.
+const longDate = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "long", year: "numeric" });
+
 export default async function EditarUsuarioPage({ params }: PageProps<"/admin/usuarios/[userId]/editar">) {
   const { userId } = await params;
   const [user, { instituciones, sedes }] = await Promise.all([getUsuario(userId), listCatalogo()]);
@@ -24,7 +27,7 @@ export default async function EditarUsuarioPage({ params }: PageProps<"/admin/us
       sedes={sedes}
       previasEditadas={
         user.minutosPreviosEditadoEn
-          ? { en: user.minutosPreviosEditadoEn.toISOString(), por: user.minutosPreviosEditadoPor?.nombre ?? null }
+          ? { fecha: longDate.format(user.minutosPreviosEditadoEn), por: user.minutosPreviosEditadoPor?.nombre ?? null }
           : null
       }
       defaults={{
