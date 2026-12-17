@@ -70,6 +70,10 @@ reconocimiento facial falla.
   `src/instrumentation.ts` (un bucle por proceso, un paso cada 5 s; ver
   `src/lib/server/envioCarnetsWorker.ts`). Variable `MAIL_TRANSPORT=json`: solo fuera de
   producción, arma el correo sin enviarlo a ningún SMTP; la usan los e2e (`playwright.config.ts`).
+- **CI:** GitHub Actions (`.github/workflows/ci.yml`) en cada PR y en `main`, con SQL Server
+  2022 como servicio: un job corre `next typegen` + `tsc`, ESLint y Vitest; otro, Playwright. La
+  preparación común (pnpm, `.env`, migraciones, seed) vive en `.github/actions/preparar`. `tsc`
+  necesita `next typegen` antes (tipos globales `PageProps`, `LayoutProps`, `RouteContext`).
 - **Fechas en la interfaz:** `react-day-picker` (calendario de `DatePicker` / `DateRangePicker`).
 - **Carnet virtual:** QR generado con `qrcode` en el servidor y leído en el kiosko con `jsqr`
   sobre los cuadros de la misma webcam (sin lector USB).
@@ -236,6 +240,10 @@ asignado y la tolerancia, nunca se guarda.
 - **Intentos antes del respaldo:** fallos seguidos en un kiosko (se reinicia tras 2 min o con un
   reconocimiento) antes de remitir a coordinación / QR.
 - **Jornada máxima por día:** tope de lo que suma cada día en `sumWorkedMs`.
+- **Concurrencia:** leer la última marcación del día y escribir la siguiente va en una sola
+  transacción `Serializable` que primero bloquea la fila del usuario (`UPDLOCK`), con reintento
+  ante `P2034` (`decidirYRegistrar` en `marcacionService.ts`). Así dos kioskos, o rostro + QR, que
+  reconocen a la misma persona a la vez no registran dos ENTRADAS seguidas.
 - **Voluntarios naturales:** acumulan horas igual que los practicantes, pero sin meta (sin
   horas requeridas, progreso ni fecha estimada de fin). Usan su propia tolerancia de llegada
   y su propio tiempo mínimo antes de la salida; el resto de reglas es común.
