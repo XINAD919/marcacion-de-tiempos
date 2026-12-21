@@ -40,7 +40,7 @@ jobs:
           --health-retries 30
           --health-start-period 10s
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/preparar
 
       # `next typegen` crea los tipos globales PageProps / LayoutProps / RouteContext.
@@ -74,7 +74,7 @@ jobs:
           --health-retries 30
           --health-start-period 10s
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/preparar
 
       - name: Versión de Playwright
