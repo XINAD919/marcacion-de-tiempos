@@ -40,7 +40,7 @@ jobs:
           --health-retries 30
           --health-start-period 10s
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: ./.github/actions/preparar
 
       # `next typegen` crea los tipos globales PageProps / LayoutProps / RouteContext.
@@ -74,7 +74,7 @@ jobs:
           --health-retries 30
           --health-start-period 10s
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: ./.github/actions/preparar
 
       - name: Versión de Playwright
@@ -83,7 +83,7 @@ jobs:
 
       - name: Caché de navegadores de Playwright
         id: cache-playwright
-        uses: actions/cache@v5
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
@@ -107,7 +107,7 @@ jobs:
 
       - name: Subir reporte de Playwright
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: playwright-report
           path: |
