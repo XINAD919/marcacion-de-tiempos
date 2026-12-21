@@ -65,6 +65,46 @@ describe("registrarMarcacion con marcaciones anuladas", () => {
   });
 });
 
+describe("registrarMarcacion en paralelo", () => {
+  const input = { metodo: "face", confianza: 0.3, deviceId: "t", kioskoId: null } as const;
+
+  async function validasDeHoy() {
+    const hoy = new Date(new Date().setHours(0, 0, 0, 0));
+    return prisma.attendanceLog.findMany({
+      where: { userId, marcadoEn: { gte: hoy }, anuladaEn: null },
+      orderBy: { marcadoEn: "asc" },
+    });
+  }
+
+  it("registra una sola ENTRADA aunque lleguen varias marcaciones a la vez", async () => {
+    // Dos kioskos (o rostro + QR) que reconocen a la misma persona en el mismo instante.
+    const results = await Promise.all(
+      Array.from({ length: 6 }, () => registrarMarcacion(user, DEFAULT_CONFIG, input))
+    );
+
+    const logs = await validasDeHoy();
+    expect(logs.map((log) => log.tipo)).toEqual(["IN"]);
+    expect(results.filter((r) => "tipo" in r && r.tipo === "IN")).toHaveLength(1);
+    // Las demás ven la entrada recién creada y se tratan como una salida demasiado pronto.
+    expect(results.filter((r) => "bloqueado" in r && r.bloqueado === "salida-anticipada")).toHaveLength(5);
+  });
+
+  it("registra una sola SALIDA aunque lleguen varias marcaciones a la vez", async () => {
+    await prisma.attendanceLog.create({
+      data: { userId, tipo: "IN", metodo: "face", deviceId: "t", marcadoEn: new Date(Date.now() - 1000) },
+    });
+    // Sin tiempo mínimo, la segunda marcación en carrera sería una nueva ENTRADA.
+    const config = { ...DEFAULT_CONFIG, minMinutosAntesSalidaNatural: 0 };
+
+    await Promise.all(Array.from({ length: 6 }, () => registrarMarcacion(user, config, input)));
+
+    const tipos = (await validasDeHoy()).map((log) => log.tipo);
+    // Alternan siempre: nunca dos iguales seguidas.
+    expect(tipos.every((tipo, i) => tipo === (i % 2 === 0 ? "IN" : "OUT"))).toBe(true);
+    expect(tipos.length).toBe(7);
+  });
+});
+
 describe("registrarMarcacion con horas previas a la app", () => {
   it("la salida suma las previas al acumulado, no a la jornada del día", async () => {
     const hoy = (h: number) => new Date(new Date().setHours(h, 0, 0, 0));

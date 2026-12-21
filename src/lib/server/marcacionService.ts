@@ -24,6 +24,64 @@ interface MarkInput {
   kioskoId: number | null;
 }
 
+type Decision =
+  | { bloqueado: false; tipo: "IN" | "OUT"; marcadoEn: Date }
+  | { bloqueado: true; entrada: Date; disponibleDesde: Date };
+
+/** Reintentos ante P2034 (interbloqueo o conflicto de escritura entre transacciones). */
+const MAX_INTENTOS = 4;
+
+function esConflictoDeTransaccion(error: unknown): boolean {
+  return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "P2034";
+}
+
+/**
+ * Lee la última marcación válida del día y escribe la siguiente en una sola
+ * transacción serializable. Sin ella, dos kioskos (o rostro + QR) que
+ * reconocen a la misma persona a la vez leen la misma «última marcación» y
+ * registran dos ENTRADAS (o dos SALIDAS) seguidas.
+ */
+async function decidirYRegistrar(
+  userId: string,
+  minMinutosAntesSalida: number,
+  data: MarkInput
+): Promise<Decision> {
+  for (let intento = 1; ; intento++) {
+    try {
+      return await prisma.$transaction(
+        async (tx): Promise<Decision> => {
+          // Turno por persona: el resto de marcaciones de este usuario espera
+          // aquí en vez de leer en paralelo e interbloquearse al insertar.
+          // No toca a otros usuarios, que siguen marcando sin esperar.
+          await tx.$queryRaw`SELECT [id] FROM [dbo].[User] WITH (UPDLOCK, ROWLOCK) WHERE [id] = ${userId}`;
+
+          const lastLogToday = await tx.attendanceLog.findFirst({
+            where: { userId, marcadoEn: { gte: startOfToday() }, ...MARCACION_VALIDA },
+            orderBy: { marcadoEn: "desc" },
+          });
+          const tipo = lastLogToday?.tipo === "IN" ? "OUT" : "IN";
+          const now = new Date();
+
+          // Salida demasiado pronto: casi siempre es alguien que pasó dos veces por
+          // el kiosko. No se registra nada; coordinación puede marcarla a mano.
+          if (lastLogToday && tipo === "OUT") {
+            const disponibleDesde = earlyExitUntil(lastLogToday.marcadoEn, now, minMinutosAntesSalida);
+            if (disponibleDesde) return { bloqueado: true, entrada: lastLogToday.marcadoEn, disponibleDesde };
+          }
+
+          await tx.attendanceLog.create({ data: { userId, tipo, marcadoEn: now, ...data }, select: { id: true } });
+          return { bloqueado: false, tipo, marcadoEn: now };
+        },
+        { isolationLevel: "Serializable" }
+      );
+    } catch (error) {
+      if (!esConflictoDeTransaccion(error) || intento >= MAX_INTENTOS) throw error;
+      // Espera corta y aleatoria para que los reintentos no vuelvan a chocar.
+      await new Promise((resolve) => setTimeout(resolve, 20 * intento + Math.random() * 30));
+    }
+  }
+}
+
 /**
  * Registra ENTRADA o SALIDA de alguien ya identificado (por rostro o por el
  * QR del carnet) y arma la respuesta que pinta el kiosko.
@@ -35,45 +93,36 @@ export async function registrarMarcacion(
 ) {
   // Tolerancia y mínimo antes de la salida dependen del tipo de usuario.
   const reglas = reglasPara(config, user.tipo);
-  const lastLogToday = await prisma.attendanceLog.findFirst({
-    where: { userId: user.id, marcadoEn: { gte: startOfToday() }, ...MARCACION_VALIDA },
-    orderBy: { marcadoEn: "desc" },
+  const decision = await decidirYRegistrar(user.id, reglas.minMinutosAntesSalida, {
+    metodo,
+    confianza,
+    deviceId,
+    kioskoId,
   });
 
-  const tipo = lastLogToday?.tipo === "IN" ? "OUT" : "IN";
-  const now = new Date();
-
-  // Salida demasiado pronto: casi siempre es alguien que pasó dos veces por
-  // el kiosko. No se registra nada; coordinación puede marcarla a mano.
-  if (lastLogToday && tipo === "OUT") {
-    const disponibleDesde = earlyExitUntil(lastLogToday.marcadoEn, now, reglas.minMinutosAntesSalida);
-    if (disponibleDesde) {
-      console.info(`[marcacion] Salida anticipada rechazada: userId=${user.id} deviceId=${deviceId}`);
-      return {
-        matched: true,
-        bloqueado: "salida-anticipada",
-        nombre: user.nombre,
-        entrada: lastLogToday.marcadoEn.toISOString(),
-        disponibleDesde: disponibleDesde.toISOString(),
-      };
-    }
+  if (decision.bloqueado) {
+    console.info(`[marcacion] Salida anticipada rechazada: userId=${user.id} deviceId=${deviceId}`);
+    return {
+      matched: true,
+      bloqueado: "salida-anticipada",
+      nombre: user.nombre,
+      entrada: decision.entrada.toISOString(),
+      disponibleDesde: decision.disponibleDesde.toISOString(),
+    };
   }
 
-  const log = await prisma.attendanceLog.create({
-    data: { userId: user.id, tipo, metodo, confianza, deviceId, kioskoId, marcadoEn: now },
-  });
-
+  const { tipo, marcadoEn } = decision;
   const base = {
     matched: true,
     nombre: user.nombre,
     afiliacion: describeAfiliacion(user),
-    hora: log.marcadoEn.toISOString(),
+    hora: marcadoEn.toISOString(),
     tipo,
   };
 
   if (tipo === "IN") {
     // La llegada tarde se deriva del horario; no se guarda en el registro.
-    return { ...base, tardeMin: lateMinutes(log.marcadoEn, user.horaInicio, reglas.toleranciaLlegadaMin) };
+    return { ...base, tardeMin: lateMinutes(marcadoEn, user.horaInicio, reglas.toleranciaLlegadaMin) };
   }
 
   // La salida muestra en el kiosko la jornada del día y las horas acumuladas;

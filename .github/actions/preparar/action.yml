@@ -1,0 +1,39 @@
+name: Preparar entorno
+description: Instala dependencias, escribe .env y deja la base de SQL Server migrada y con el admin del seed.
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      with:
+        version: 10.28.0
+
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      with:
+        node-version: 22
+        cache: pnpm
+
+    - name: Instalar dependencias
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    # Vitest (vitest.setup.ts) y el seed leen `.env` por nombre.
+    - name: Escribir .env
+      shell: bash
+      run: |
+        cat > .env <<ENV
+        SA_PASSWORD="${SA_PASSWORD}"
+        DATABASE_URL="${DATABASE_URL}"
+        AUTH_SECRET="$(openssl rand -base64 32)"
+        SEED_ADMIN_EMAIL="${SEED_ADMIN_EMAIL}"
+        SEED_ADMIN_PASSWORD="${SEED_ADMIN_PASSWORD}"
+        SEED_ADMIN_NOMBRE="Administrador CI"
+        ENV
+
+    # pnpm no corre el postinstall de Prisma (no está en allowBuilds): se genera a mano.
+    - name: Migrar base de datos y generar cliente de Prisma
+      shell: bash
+      run: |
+        pnpm exec prisma generate
+        pnpm exec prisma migrate deploy
+        pnpm exec prisma db seed

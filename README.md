@@ -163,6 +163,9 @@ pnpm exec playwright install chromium   # solo la primera vez
 pnpm exec playwright test               # e2e
 ```
 
+En cada PR, GitHub Actions corre `tsc`, ESLint, Vitest y Playwright contra un SQL Server propio
+(`.github/workflows/ci.yml`). Para `tsc` local, corre antes `pnpm exec next typegen`.
+
 Las pruebas e2e levantan el servidor HTTPS (o reutilizan uno ya corriendo) y simulan la cámara con
 `test/fixtures/fake-camera.y4m`, así que no necesitan webcam real.
 
