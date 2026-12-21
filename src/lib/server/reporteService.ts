@@ -43,7 +43,7 @@ async function load(scope: Scope, estado?: UsuarioFilters["estado"]): Promise<Lo
         id: true, nombre: true, cedula: true,
         institucion: { select: { nombre: true } }, sede: { select: { nombre: true } },
         institucionId: true, sedeId: true,
-        activo: true, horasRequeridas: true, horaInicio: true, fechaInicio: true,
+        activo: true, horasRequeridas: true, horaInicio: true, fechaInicio: true, minutosPrevios: true,
         _count: { select: { embeddings: true } },
       },
     }),

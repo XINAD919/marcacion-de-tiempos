@@ -97,6 +97,7 @@ export async function getUsuario(id: string) {
       ...AFILIACION_INCLUDE,
       _count: { select: { embeddings: true } },
       carnet: { select: { enviadoEn: true, enviadoA: true } },
+      minutosPreviosEditadoPor: { select: { nombre: true } },
     },
   });
   if (!user) return null;
@@ -152,22 +153,37 @@ async function catalogoNoDisponible(
   return null;
 }
 
-export async function createUsuario(input: UsuarioInput): Promise<SaveResult> {
+/** Quién y cuándo cambió las horas previas; solo se escribe cuando el valor cambia. */
+function edicionPrevias(adminId: string) {
+  return { minutosPreviosEditadoEn: new Date(), minutosPreviosEditadoPorId: adminId };
+}
+
+export async function createUsuario(input: UsuarioInput, adminId: string): Promise<SaveResult> {
   const duplicate = await findDuplicate(input.cedula);
   if (duplicate) return { ok: false, duplicate };
   const noDisponible = await catalogoNoDisponible(input);
   if (noDisponible) return { ok: false, noDisponible };
-  const user = await prisma.user.create({ data: toDbInput(input), select: { id: true } });
+  const user = await prisma.user.create({
+    data: { ...toDbInput(input), ...(input.minutosPrevios > 0 ? edicionPrevias(adminId) : {}) },
+    select: { id: true },
+  });
   return { ok: true, id: user.id };
 }
 
-export async function updateUsuario(id: string, input: UsuarioInput): Promise<SaveResult> {
+export async function updateUsuario(id: string, input: UsuarioInput, adminId: string): Promise<SaveResult> {
   const duplicate = await findDuplicate(input.cedula, id);
   if (duplicate) return { ok: false, duplicate };
-  const actual = await prisma.user.findUnique({ where: { id }, select: { institucionId: true, sedeId: true } });
+  const actual = await prisma.user.findUnique({
+    where: { id },
+    select: { institucionId: true, sedeId: true, minutosPrevios: true },
+  });
   const noDisponible = await catalogoNoDisponible(input, actual ?? undefined);
   if (noDisponible) return { ok: false, noDisponible };
-  await prisma.user.update({ where: { id }, data: toDbInput(input) });
+  const cambianPrevias = actual !== null && actual.minutosPrevios !== input.minutosPrevios;
+  await prisma.user.update({
+    where: { id },
+    data: { ...toDbInput(input), ...(cambianPrevias ? edicionPrevias(adminId) : {}) },
+  });
   return { ok: true, id };
 }
 

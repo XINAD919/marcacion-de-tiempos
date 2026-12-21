@@ -17,7 +17,7 @@ function fechaLarga(date: Date): string {
 export function ConstanciaDocumento({
   constancia, emitida, titulo: Titulo = "h1", className = "",
 }: { constancia: Constancia; emitida: Date; titulo?: "h1" | "h2"; className?: string }) {
-  const { user, periodo, dias, periodoMs, totalMs } = constancia;
+  const { user, periodo, dias, periodoMs, previasMs, totalMs } = constancia;
   const natural = !tieneMetaDeHoras(user.tipo);
   const percent = natural ? null : progressPercent(totalMs, user.horasRequeridas);
   const tipoLabel = isTipoUsuario(user.tipo) ? TIPO_USUARIO_LABEL[user.tipo] : user.tipo;
@@ -72,7 +72,11 @@ export function ConstanciaDocumento({
 
       <section aria-label="Resumen" className="grid grid-cols-3 gap-4">
         <Figure label="Horas en el período" value={`${hours(periodoMs)} h`} />
-        <Figure label="Horas acumuladas totales" value={`${hours(totalMs)} h`} />
+        <Figure
+          label="Horas acumuladas totales"
+          value={`${hours(totalMs)} h`}
+          detail={previasMs > 0 ? `Incluye ${hours(previasMs)} h registradas antes del sistema` : undefined}
+        />
         {!natural && percent !== null && (
           <Figure label="Avance" value={`${hours(totalMs)} / ${user.horasRequeridas}`} note={`${percent} %`} />
         )}
@@ -111,7 +115,7 @@ export function ConstanciaDocumento({
   );
 }
 
-function Figure({ label, value, note }: { label: string; value: string; note?: string }) {
+function Figure({ label, value, note, detail }: { label: string; value: string; note?: string; detail?: string }) {
   return (
     <div className="rounded-lg border border-border px-4 py-3">
       <p className="text-[11.5px] font-semibold tracking-[0.08em] text-navy/55 uppercase">{label}</p>
@@ -119,6 +123,7 @@ function Figure({ label, value, note }: { label: string; value: string; note?: s
         {value}
         {note && <span className="ml-2 text-base font-semibold text-navy/70">{note}</span>}
       </p>
+      {detail && <p className="mt-0.5 text-[12.5px] text-navy/70 tabular-nums">{detail}</p>}
     </div>
   );
 }

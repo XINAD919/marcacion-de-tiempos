@@ -51,6 +51,7 @@ describe("validateUsuarioInput", () => {
         horaInicio: "08:00",
         horaFin: "12:00",
         activo: true,
+        minutosPrevios: 0,
       },
     });
   });
@@ -141,6 +142,7 @@ describe("validateUsuarioInput", () => {
           horaInicio: "09:00",
           horaFin: "13:00",
           activo: true,
+          minutosPrevios: 0,
         },
       });
     });
@@ -186,5 +188,30 @@ describe("estimateEndDate", () => {
   it("sin horario o sin horas no se puede estimar", () => {
     expect(estimateEndDate(new Date(2026, 7, 1), 240, null, null)).toBeNull();
     expect(estimateEndDate(new Date(2026, 7, 1), 0, "08:00", "12:00")).toBeNull();
+  });
+});
+
+describe("validateUsuarioInput: horas previas a la app", () => {
+  it("con el interruptor apagado no guarda horas previas, aunque el campo traiga algo", () => {
+    const result = validateUsuarioInput({ ...valid, horasPrevias: "40" });
+    expect(result.ok && result.value.minutosPrevios).toBe(0);
+  });
+
+  it("con el interruptor encendido guarda las horas escritas en minutos", () => {
+    const result = validateUsuarioInput({ ...valid, tieneHorasPrevias: "on", horasPrevias: "40:30" });
+    expect(result.ok && result.value.minutosPrevios).toBe(40 * 60 + 30);
+  });
+
+  it("también las guarda en voluntarios naturales", () => {
+    const natural = { ...valid, tipo: "natural", tieneHorasPrevias: "on", horasPrevias: "12" };
+    const result = validateUsuarioInput(natural);
+    expect(result.ok && result.value.minutosPrevios).toBe(12 * 60);
+  });
+
+  it("encendido y sin horas válidas, marca el campo", () => {
+    const vacio = validateUsuarioInput({ ...valid, tieneHorasPrevias: "on", horasPrevias: " " });
+    expect(!vacio.ok && vacio.errors.horasPrevias).toBe("Escribe cuántas horas tenía");
+    const malo = validateUsuarioInput({ ...valid, tieneHorasPrevias: "on", horasPrevias: "0" });
+    expect(!malo.ok && malo.errors.horasPrevias).toBe("Las horas deben estar entre 0:01 y 5000");
   });
 });

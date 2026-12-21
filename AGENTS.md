@@ -165,7 +165,9 @@ src/
 - `users`: id, cedula, nombre, email (opcional), tipo (`practicante` | `natural`, ver
   `src/lib/usuarios/tipoUsuario.ts`), institucion_id y sede_id (FK; NULL en naturales),
   horas_requeridas (0 en naturales), fecha_inicio (DATE), hora_inicio / hora_fin ("HH:mm",
-  horario asignado; obligatorio en naturales), activo, fecha_registro
+  horario asignado; obligatorio en naturales), activo, fecha_registro, minutos_previos (horas que
+  traía de antes de la app, en minutos; 0 si no tenía) y minutos_previos_editado_en /
+  minutos_previos_editado_por_id (quién y cuándo las cambió por última vez)
 - `institucion`: id, nombre (único), tipo (`universidad` | `tecnica` | `colegio`),
   horas_exigidas (valor por defecto de las horas requeridas al asignarla), activa. No se borra:
   se inactiva.
@@ -223,7 +225,12 @@ fila con el nombre que no encontró.
 
 Las horas cumplidas se calculan a partir de `attendance_logs` (pares IN/OUT), no se guardan como
 campo persistente, para evitar inconsistencias. Lo mismo la llegada tarde: se deriva del horario
-asignado y la tolerancia, nunca se guarda.
+asignado y la tolerancia, nunca se guarda. La única excepción son las **horas previas a la app**
+(`minutos_previos`, las que la fundación llevaba en papel): las escribe coordinación en el formulario
+del usuario (interruptor «Tiene horas registradas antes de la app»; apagado guarda 0) y se suman con
+`accumulatedMs` (`src/lib/server/workedTime.ts`) a toda cifra de horas acumuladas (Cumplimiento,
+Consolidado, Asistencia, perfil, kiosko, constancias). No tienen fecha: nunca cuentan en la jornada
+del día ni en el período de una constancia, que la muestra aparte. La importación no las trae.
 
 `fecha_inicio` es una columna DATE: Prisma la maneja como medianoche UTC. Guardar con
 `Date.UTC(...)` y mostrar con getters UTC (`dbDateToIso`) para que no se corra un día.
@@ -439,6 +446,12 @@ Escala por contexto:
       (puertos 587/465) — sin eso no salen los carnets
 - [x] Identificador por kiosko: por IP en el servidor, número y sede en Configuración › Kioskos
 - [ ] Pedir a IT una IP fija o reservada (DHCP) para cada PC kiosko
+- [x] Licencia: Apache 2.0 (`LICENSE`). La autoría (Daniel Castaño y David Delgado) y la
+      atribución al Banco de Alimentos de Bogotá van en `NOTICE`, que toda redistribución debe
+      conservar. Una dependencia nueva debe tener licencia compatible y sumarse a `NOTICE`
+- [ ] Carta firmada por el representante legal del Banco (razón social: Banco de Alimentos de
+      Bogotá, NIT 830.086.601-7): reconoce la autoría y que usa el sistema bajo Apache 2.0
+- [ ] Registrar el software en la Dirección Nacional de Derecho de Autor (DNDA)
 
 ## Preferencias de desarrollo
 

@@ -5,7 +5,7 @@ import { earlyExitUntil, lateMinutes } from "./markingRules";
 import { MARCACION_VALIDA } from "./marcacionValida";
 import { prisma } from "./prisma";
 import { AFILIACION_INCLUDE } from "./usuarioService";
-import { sumWorkedMs } from "./workedTime";
+import { accumulatedMs, sumWorkedMs } from "./workedTime";
 
 export type UsuarioMarcacion = Prisma.UserGetPayload<{ include: typeof AFILIACION_INCLUDE }>;
 
@@ -126,7 +126,7 @@ export async function registrarMarcacion(
   }
 
   // La salida muestra en el kiosko la jornada del día y las horas acumuladas;
-  // ambas se derivan de los registros, nunca de un campo guardado.
+  // ambas se derivan de los registros (más las horas previas a la app en el acumulado).
   const marks = await prisma.attendanceLog.findMany({
     where: { userId: user.id, ...MARCACION_VALIDA },
     select: { tipo: true, marcadoEn: true },
@@ -137,6 +137,6 @@ export async function registrarMarcacion(
   return {
     ...base,
     jornadaMs: sumWorkedMs(marks.filter((mark) => mark.marcadoEn >= today), options),
-    acumuladoMs: sumWorkedMs(marks, options),
+    acumuladoMs: accumulatedMs(user.minutosPrevios, marks, options),
   };
 }

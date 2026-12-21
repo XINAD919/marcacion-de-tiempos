@@ -29,7 +29,8 @@ export interface ImportCatalog {
   sedes: Map<string, SedeOpcion>;
 }
 
-type Column = Exclude<UsuarioField, "institucionId" | "sedeId"> | "nombres" | "apellidos" | "institucion" | "sede";
+// Horas previas no se importan: el Excel de la fundación solo trae usuarios, las horas iban en papel.
+type Column = Exclude<UsuarioField, "institucionId" | "sedeId" | "horasPrevias"> | "nombres" | "apellidos" | "institucion" | "sede";
 
 // Encabezados aceptados, ya normalizados (minúsculas, sin tildes ni espacios extra).
 const HEADER_ALIASES: Record<Column, string[]> = {

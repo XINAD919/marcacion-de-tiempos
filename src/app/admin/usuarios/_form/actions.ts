@@ -19,7 +19,7 @@ export type UsuarioFormState =
   /** Guardado: el cliente avisa y navega a `redirectTo` (así el aviso sobrevive al cambio de página). */
   | { status: "saved"; redirectTo: string; values: Record<string, string> };
 
-const FIELDS: (UsuarioField | "activo")[] = [
+const FIELDS: (UsuarioField | "activo" | "tieneHorasPrevias")[] = [
   "tipo",
   "nombre",
   "cedula",
@@ -31,6 +31,8 @@ const FIELDS: (UsuarioField | "activo")[] = [
   "horaInicio",
   "horaFin",
   "activo",
+  "tieneHorasPrevias",
+  "horasPrevias",
 ];
 
 export async function guardarUsuario(
@@ -41,7 +43,8 @@ export async function guardarUsuario(
 
   // Las server actions son endpoints públicos: se verifica la sesión aquí.
   const session = await auth();
-  if (!session?.user) {
+  const adminId = session?.user?.id;
+  if (!adminId) {
     return { status: "error", message: "Tu sesión terminó. Vuelve a iniciar sesión para guardar.", values };
   }
 
@@ -50,8 +53,8 @@ export async function guardarUsuario(
 
   const userId = String(formData.get("userId") ?? "");
   const result = userId
-    ? await updateUsuario(userId, validation.value)
-    : await createUsuario(validation.value);
+    ? await updateUsuario(userId, validation.value, adminId)
+    : await createUsuario(validation.value, adminId);
 
   if (!result.ok) {
     if ("noDisponible" in result) {

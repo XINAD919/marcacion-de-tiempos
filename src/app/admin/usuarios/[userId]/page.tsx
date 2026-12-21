@@ -144,6 +144,11 @@ export default async function PerfilPage({ params, searchParams }: PageProps<"/a
                 <ProgressBar percent={avance.percent} label={`Avance de ${user.nombre}`} />
               </>
             )}
+            {(avance.minutosPrevios ?? 0) > 0 && (
+              <p className="text-[13px] text-muted-foreground tabular-nums">
+                Incluye {horas((avance.minutosPrevios ?? 0) * 60 * 1000)} registradas antes de la app.
+              </p>
+            )}
           </div>
         </section>
 
